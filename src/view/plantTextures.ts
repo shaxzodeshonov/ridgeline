@@ -1,5 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three/webgpu';
 import { Rng } from '../core/rng.ts';
+import { SPECIES } from '../world/objects.ts';
 
 /** Leaves, grass and blots drawn at load. See-through parts use alpha. */
 
@@ -54,8 +55,8 @@ export const needleSpray = (tint: readonly [number, number, number], seed: numbe
   g.beginPath(); g.moveTo(0, y); g.lineTo(w * 0.7, y); g.stroke();
 });
 
-/** A whole tree for the distance. */
-export const treeCard = (kind: 'spruce' | 'pine' | 'snag', seed: number): CanvasTexture => draw(128, 256, seed, (g, w, h, rng) => {
+type Kind = 'spruce' | 'pine' | 'snag';
+function paintTree(kind: Kind, g: CanvasRenderingContext2D, w: number, h: number, rng: Rng): void {
   g.lineCap = 'round';
   g.fillStyle = kind === 'snag' ? '#77706a' : '#3d2f25';
   g.beginPath(); g.moveTo(w / 2 - 4, h); g.lineTo(w / 2 + 4, h); g.lineTo(w / 2 + 1, h * 0.05); g.lineTo(w / 2 - 1, h * 0.05); g.fill();
@@ -95,6 +96,17 @@ export const treeCard = (kind: 'spruce' | 'pine' | 'snag', seed: number): Canvas
       g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + side * reach * 0.6, y, w / 2 + side * reach, y + reach * 0.22); g.stroke();
     }
   }
+}
+
+/** Whole trees for the distance, side by side in the order of SPECIES. */
+export const treeCards = (seed: number): CanvasTexture => draw(384, 256, seed, (g, w, h, rng) => {
+  SPECIES.forEach((kind, i) => {
+    g.save();
+    g.beginPath(); g.rect((i * w) / 3 + 2, 0, w / 3 - 4, h); g.clip();
+    g.translate((i * w) / 3, 0);
+    paintTree(kind, g, w / 3, h, rng);
+    g.restore();
+  });
 });
 
 export const grassTuft = (seed: number): CanvasTexture => draw(256, 128, seed, (g, w, h, rng) => {

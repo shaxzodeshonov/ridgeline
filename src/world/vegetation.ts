@@ -1,11 +1,11 @@
 import {
   BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh,
-  MeshStandardNodeMaterial, PlaneGeometry, Quaternion, TubeGeometry, CatmullRomCurve3, Vector3, type CanvasTexture,
+  MeshStandardNodeMaterial, type Node, PlaneGeometry, Quaternion, TubeGeometry, CatmullRomCurve3, Vector3, type CanvasTexture,
 } from 'three/webgpu';
-import { attribute, float, normalWorld, positionGeometry, positionLocal, positionWorld, sin, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
+import { attribute, float, normalViewGeometry, normalWorld, positionGeometry, positionLocal, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../core/rng.ts';
-import { fern, grassTuft, needleSpray, treeCard } from '../view/plantTextures.ts';
+import { fern, grassTuft, needleSpray, treeCards } from '../view/plantTextures.ts';
 import { heightAt, objects } from './mountain.ts';
 import { layered, noise2 } from './noise.ts';
 import { ROCK_VARIANTS, SPECIES, TREE_VARIANTS, type Rock, type Species, type Tree } from './objects.ts';
@@ -104,9 +104,9 @@ function rockGeometry(variant: number, detail: number): BufferGeometry {
   return g;
 }
 
-function leafMaterial(map: CanvasTexture, sway: number, cut = 0.4): MeshStandardNodeMaterial {
+function leafMaterial(map: CanvasTexture, sway: number, cut = 0.4, place: Node<'vec2'> = uv()): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ side: DoubleSide, roughness: 0.85, metalness: 0 });
-  const t = texture(map, uv());
+  const t = texture(map, place);
   material.colorNode = t.rgb.mul(attribute<'vec3'>('tint', 'vec3'));
   material.opacityNode = t.a;
   material.alphaTest = cut;
@@ -114,6 +114,8 @@ function leafMaterial(map: CanvasTexture, sway: number, cut = 0.4): MeshStandard
   const up = positionGeometry.y.max(0);
   const lean = sin(plantTime.mul(1.7).add(positionLocal.x.mul(0.35)).add(positionLocal.z.mul(0.27))).mul(sway).mul(plantWind).mul(up.mul(up));
   material.positionNode = positionLocal.add(vec3(lean, 0, lean.mul(0.6)));
+  // The same light on both sides; otherwise every leaf seen from behind turns black.
+  material.normalNode = normalViewGeometry;
   return material;
 }
 function withTint(geometry: BufferGeometry, tints: Float32Array): void {
@@ -142,7 +144,8 @@ export class Vegetation {
     const stripes = sin(uv().x.mul(40).add(sin(uv().y.mul(60)).mul(2))).mul(0.18).add(0.85);
     bark.colorNode = attribute<'vec3'>('tint', 'vec3').mul(stripes);
     const needles = { spruce: leafMaterial(needleSpray([58, 84, 44], 31), 0.09), pine: leafMaterial(needleSpray([84, 104, 52], 32), 0.12) };
-    const cards = Object.fromEntries(SPECIES.map((s, i) => [s, leafMaterial(treeCard(s, 41 + i), 0.09, 0.35)])) as Record<Species, MeshStandardNodeMaterial>;
+    // One picture holds all three kinds, so a far group of trees is a single draw call.
+    const cards = leafMaterial(treeCards(41), 0.09, 0.35, vec2(uv().x.add(attribute<'float'>('pick', 'float')).div(SPECIES.length), uv().y));
     const shape = (detail: number) => SPECIES.map((s) => Array.from({ length: TREE_VARIANTS }, (_, v) => treeGeometry(s, v, detail)));
     const [full, plain] = [shape(1), shape(0)];
     const flat = mergeGeometries([0, Math.PI / 2].map((turn) => card(0.5, 1, new Matrix4().makeRotationY(turn).setPosition(0, 0.5, 0), new Vector3(0, 0.6, 0))))!;
@@ -181,16 +184,20 @@ export class Vegetation {
         const kind = trees.filter((t) => t.species === species);
         if (kind.length === 0) return;
         for (let v = 0; v < TREE_VARIANTS; v++) {
-          const same = kind.filter((t) => t.variant === v);
-          if (same.length === 0) continue;
           for (const [group, shapes, shadow] of [[near, full, true], [middle, plain, true]] as const) {
+            // From further away one shape per kind is enough.
+            if (group === middle && v > 0) continue;
             const { wood, leaves } = shapes[k]![v]!;
+            const same = group === middle ? kind : kind.filter((t) => t.variant === v);
+            if (same.length === 0) continue;
             group.add(fill(wood, bark, same, woodTint, shadow && this.quality.treeShadows));
             if (leaves) group.add(fill(leaves, needles[species as 'spruce' | 'pine'], same, leafTint, shadow && this.quality.treeShadows));
           }
         }
-        far.add(fill(flat, cards[species], kind, leafTint, false));
       });
+      const distant = fill(flat, cards, trees, leafTint, false);
+      distant.geometry.setAttribute('pick', new InstancedBufferAttribute(Float32Array.from(trees, (t) => SPECIES.indexOf(t.species)), 1));
+      far.add(distant);
       near.visible = middle.visible = far.visible = false;
       this.group.add(near, middle, far);
       const s = (key + 0.5) * CHUNK;
@@ -207,7 +214,7 @@ export class Vegetation {
     const m = new Matrix4(); const q = new Quaternion(); const Y = new Vector3(0, 1, 0);
     const groups = new Map<string, Rock[]>();
     for (const rock of objects.rocks) {
-      const key = `${Math.floor(rock.s / 100)}-${rock.variant}`;
+      const key = `${Math.floor(rock.s / 250)}-${rock.variant}`;
       (groups.get(key) ?? groups.set(key, []).get(key)!).push(rock);
     }
     for (const rocks of groups.values()) {

@@ -96,12 +96,21 @@ export async function startGame(params: URLSearchParams): Promise<void> {
   resize();
 
   ui?.progress(0.88, 'Warming up');
+  // The browser compiles physics code the first time it runs. Better here than at the start line.
+  const push = createControls();
+  push.throttle = 1;
+  for (let i = 0; i < 360; i++) sim.step(push, PHYSICS_DT);
   sim.goTo(0);
   sim.interpolate(1, view);
   rider.update(view, false, 0);
   scene.update(view, sim, still, false, rider, 0);
   ghostBike.group.visible = true;
-  await scene.warm(() => post.compile(renderer), () => post.render(0));
+  // The corner shading turns with three's frame counter, which has been running since loading began.
+  // Pictures must repeat exactly, so they set it.
+  const fixFrameCounter = (to: number): void => {
+    if (shot) (renderer as unknown as { _nodes: { nodeFrame: { frameId: number } } })._nodes.nodeFrame.frameId = to;
+  };
+  await scene.warm(() => post.compile(renderer), () => { fixFrameCounter(12_000); post.render(0); });
 
   if (shot) return takeShot();
 
@@ -192,6 +201,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
   }
   function restart(first: boolean): void {
     run.restart(first);
+    afterFinish = 0;
     recorder.clear();
     sim.goTo(0);
     rider.snap();
@@ -354,8 +364,9 @@ export async function startGame(params: URLSearchParams): Promise<void> {
     if (afterFinish > 0 && mode === 'riding' && (afterFinish -= seconds) <= 0) finish();
     if (mode === 'testing') {
       // The first moments still include loading.
-      if (testLeft === TEST_SECONDS && frame < 20) { frameMs.reset(); gpuMs.reset(); }
-      else if ((testLeft -= seconds) <= 0) endTest();
+      if (frame < 6) { frameMs.reset(); gpuMs.reset(); }
+      // Real time, so a very slow computer is not kept waiting.
+      else if ((testLeft -= elapsed / 1000) <= 0) endTest();
     } else if (!perf && resolution.frame(elapsed)) post.setScale(resolution.scale);
 
     if ((perf || mode === 'testing') && !gpuPending) {
@@ -398,9 +409,13 @@ export async function startGame(params: URLSearchParams): Promise<void> {
     scene.update(sim.current, sim, controls, false, rider, flash ? 0.001 : 0);
     let frames = 0;
     void renderer.setAnimationLoop(() => {
+      if (frames === 0) fixFrameCounter(24_000);
       post.render(0);
       // Smoothing over time needs a few frames to settle.
-      if (++frames === (quality.temporal ? 12 : 4)) hooks.ready = true;
+      if (++frames < (quality.temporal ? 12 : 4)) return;
+      // Then it stops, so two takes end on exactly the same frame.
+      void renderer.setAnimationLoop(null);
+      hooks.ready = true;
     });
   }
 }

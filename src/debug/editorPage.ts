@@ -6,7 +6,7 @@ export function editorPage(): void {
   const design: Design = readDesign() ?? { layout: layout.map(([l, t]) => [l, t]), jumps: trailJumps.map((j) => ({ ...j })) };
   const page = document.createElement('main');
   page.className = 'editor';
-  page.innerHTML = `<canvas width="900" height="900"></canvas><div><h1>Trail editor</h1>
+  page.innerHTML = `<canvas width="1800" height="300"></canvas><div><h1>Trail editor</h1>
     <p>Positive turns go left. The lengths must add up to ${TRAIL_LENGTH} m.</p><p class="check"></p>
     <nav><button data-do="ride">Ride it</button> <button data-do="copy">Copy for trail.ts</button> <button data-do="undo">Back to the real trail</button></nav>
     <h2>Bends</h2><table class="bends"></table><h2>Jumps</h2><table class="jumps"></table></div>`;
@@ -19,9 +19,10 @@ export function editorPage(): void {
     const { x, z, problems, starts } = trailShape(design);
     let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
     for (let i = 0; i < x.length; i++) { x0 = Math.min(x0, x[i]!); x1 = Math.max(x1, x[i]!); z0 = Math.min(z0, z[i]!); z1 = Math.max(z1, z[i]!); }
-    const k = 860 / Math.max(x1 - x0, z1 - z0);
-    const at = (i: number): [number, number] => [20 + (x[i]! - x0) * k, 20 + (z[i]! - z0) * k];
-    g.clearRect(0, 0, 900, 900);
+    // Lies on its side: the start is on the left, and left turns go up.
+    const k = Math.min(1760 / (z1 - z0), 260 / (x1 - x0));
+    const at = (i: number): [number, number] => [20 + (z1 - z[i]!) * k, 20 + (x[i]! - x0) * k];
+    g.clearRect(0, 0, 1800, 300);
     const colors = ['#e8a33d', '#6fae5a', '#8c6b4c', '#6d83c9'];
     g.lineWidth = 5;
     for (let i = 1; i < x.length; i++) {

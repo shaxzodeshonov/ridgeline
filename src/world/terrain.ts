@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type MeshStandardNodeMaterial } from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { weatherAt } from '../weather/weather.ts';
 import { heightAt, land, landAt, surfaceOnTrail } from './mountain.ts';
 import { layered, noise2 } from './noise.ts';
@@ -10,7 +11,7 @@ import {
 /** The ground you see: a fine ribbon along the trail, and coarser squares for the rest of the mountain. */
 
 const ROW = 0.5;
-const CHUNK_ROWS = 80;
+const CHUNK_ROWS = 160;
 /** Fine in the middle, where the wheels and the eyes are. */
 const COLUMNS = (() => {
   const half = [0.3, 0.6, 0.9, 1.2, 1.5, 1.85, 2.2, 2.6, 3, 3.4, 3.8, 4.3, 4.9, 5.6, 6.5, 7.6, 9, 10.5, 12, 12.4];
@@ -111,7 +112,8 @@ function buildRibbon(material: MeshStandardNodeMaterial, group: Group): void {
       const before = Math.max(0, row - 1) * across; const after = Math.min(total, row + 1) * across;
       for (let c = 0; c < across; c++) {
         const i = r * across + c;
-        const l = (row * across + Math.max(1, c - 1)) * 3; const m = (row * across + Math.min(across - 2, c + 1)) * 3;
+        // The outer columns are bent down, so they use the slope of their neighbours.
+        const l = (row * across + Math.min(across - 3, Math.max(1, c - 1))) * 3; const m = (row * across + Math.max(2, Math.min(across - 2, c + 1))) * 3;
         const b = (before + c) * 3; const a = (after + c) * 3;
         const rx = all[m]! - all[l]!; const ry = all[m + 1]! - all[l + 1]!; const rz = all[m + 2]! - all[l + 2]!;
         const fx = all[a]! - all[b]!; const fy = all[a + 1]! - all[b + 1]!; const fz = all[a + 2]! - all[b + 2]!;
@@ -143,6 +145,7 @@ function buildLand(material: MeshStandardNodeMaterial, group: Group): void {
     }
     return { d: Math.sqrt(d), s };
   };
+  let parts: BufferGeometry[] = [];
   const tile = (x0: number, z0: number, size: number): void => {
     const { d, s: middle } = distance(x0 + size / 2, z0 + size / 2);
     if (size > 64 && d < size * 0.75 + 40) {
@@ -178,13 +181,20 @@ function buildLand(material: MeshStandardNodeMaterial, group: Group): void {
         describe(kinds, extra, at, x, z, found ? near.s : middle, 99, Math.hypot(nx, nz));
       }
     }
-    const mesh = new Mesh(finish(position, kinds, extra, normal, index), material);
-    mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    group.add(mesh);
+    parts.push(finish(position, kinds, extra, normal, index));
   };
   const SIZE = 256;
-  for (let x = land.minX; x < land.maxX - 40; x += SIZE) for (let z = land.minZ; z < land.maxZ - 40; z += SIZE) tile(x, z, SIZE);
+  for (let x = land.minX; x < land.maxX - 40; x += SIZE) {
+    for (let z = land.minZ; z < land.maxZ - 40; z += SIZE) {
+      // Small tiles for the detail, joined again into one draw call.
+      parts = [];
+      tile(x, z, SIZE);
+      const mesh = new Mesh(mergeGeometries(parts)!, material);
+      mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
+      group.add(mesh);
+    }
+  }
 }
 
 export function createTerrain(material: MeshStandardNodeMaterial): Group {

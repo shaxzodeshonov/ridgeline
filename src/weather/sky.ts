@@ -20,7 +20,7 @@ const SUN_GREY = linear(0xc9d2dc);
 
 export class Sky {
   readonly scene: Scene;
-  readonly headlight = new SpotLight(0xfff1d8, 0, 80, 0.68, 0.95, 1.35);
+  readonly headlight = new SpotLight(0xfff1d8, 0, 110, 0.66, 0.95, 1.2);
   private readonly sun = new DirectionalLight(0xffffff, 1);
   private readonly fill = new HemisphereLight(0xffffff, 0x4a3a2a, 1);
   private readonly dome: Mesh;
@@ -146,7 +146,7 @@ export class Sky {
     this.fill.intensity = light * (0.55 + cloud * 0.9) + 0.012 + flash * 1.4;
     this.fill.color.setRGB(0.62 + cloud * 0.2, 0.74 + cloud * 0.12, 0.98);
     this.scene.environmentIntensity = light * 0.75 + 0.006 + flash * 0.5;
-    this.headlight.intensity = lamp * 260;
+    this.headlight.intensity = lamp * 300;
 
     if (this.shadows === 'one') {
       // One map that follows the rider, moved in whole texels so shadows do not swim.

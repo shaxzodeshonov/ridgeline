@@ -1,5 +1,6 @@
 import { CapsuleGeometry, Group, Mesh, MeshBasicNodeMaterial, SphereGeometry, TorusGeometry, BoxGeometry } from 'three/webgpu';
 import { cameraPosition, float, normalWorld, positionWorld, smoothstep, uniform, vec3 } from 'three/tsl';
+import { mergeMeshes } from './merge.ts';
 import type { GhostPose } from '../game/ghost.ts';
 
 /** See-through rider and bike that show your best run. */
@@ -27,6 +28,7 @@ export class GhostBike {
     add(new CapsuleGeometry(0.17, 0.42, 4, 10), 0, 0.62, 0.18, -0.35);
     add(new SphereGeometry(0.15, 14, 12), 0, 1.02, 0);
     for (const x of [-0.3, 0.3]) add(new CapsuleGeometry(0.05, 0.42, 4, 8), x, 0.62, -0.18, 1.1);
+    mergeMeshes(this.group);
     this.group.visible = false;
     this.group.rotation.order = 'YXZ';
   }

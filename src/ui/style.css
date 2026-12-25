@@ -52,6 +52,7 @@ canvas { display: block; }
 .keys.shown { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .ui * { transition: none !important; } }
 @media (max-width: 640px) { .panel label { grid-template-columns: 1fr; gap: 2px; } }
-.editor { display: grid; grid-template-columns: minmax(320px, 1fr) 460px; gap: 24px; padding: 24px; color: #eee; background: #1b1e21; min-height: 100vh; box-sizing: border-box; height: 100%; overflow: auto; font: 15px/1.5 system-ui, sans-serif; }
-.editor canvas { width: 100%; max-height: 90vh; object-fit: contain; position: sticky; top: 24px; }
+.editor { display: grid; align-content: start; gap: 24px; padding: 24px; color: #eee; background: #1b1e21; min-height: 100vh; box-sizing: border-box; height: 100%; overflow: auto; font: 15px/1.5 system-ui, sans-serif; }
+.editor canvas { width: 100%; position: sticky; top: 0; background: #1b1e21; }
 .editor input { width: 74px; }
+.hint a { color: #ffb27a; }

@@ -85,6 +85,26 @@ try {
   check('the finish shows results', /\d:\d\d\.\d\d/.test((await page.textContent('.results .final'))!), (await page.textContent('.results .final'))!);
   check('ten split times', (await page.locator('.results .splits tr').count()) === 10);
   await keep('results');
+  // R just after the line starts a new run, and the old results must not cover it.
+  const covered = await page.evaluate(async () => {
+    const { sim, loop } = window.ridgeline;
+    const frame = (): Promise<unknown> => new Promise(requestAnimationFrame);
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Ride again')!.click();
+    const since = async (seconds: number): Promise<void> => { const from = loop!.stepCount; while (loop!.stepCount - from < seconds * 120) await frame(); };
+    await since(3.2);
+    sim!.goTo(9);
+    const split = document.querySelector('.hud .time')!;
+    let last = '';
+    do { last = split.textContent!; await since(0.1); } while (split.textContent !== last);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR' }));
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyR' }));
+    await since(2.5);
+    const shown = !document.querySelector<HTMLElement>('.panel.results')!.hidden;
+    return shown;
+  });
+  check('R after the finish starts clean', !covered);
+  await page.evaluate(() => window.ridgeline.sim!.goTo(9));
+  await page.waitForFunction(() => !document.querySelector<HTMLElement>('.panel.results')!.hidden, undefined, { timeout: 150_000 });
   const download = page.waitForEvent('download');
   await page.click('text=Save picture');
   const file = await download;

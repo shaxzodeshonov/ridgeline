@@ -1,6 +1,7 @@
 /**
  * npm run shot                      every screenshot, seed 1
  * npm run shot -- trail-forest --seed 7 --webgl
+ * npm run shot -- --small             half size, for computers without a graphics card
  * Each picture is taken twice in separate tabs and must match. The only difference
  * allowed is GPU rounding: one brightness level, on at most 1 pixel in 10,000.
  */
@@ -14,12 +15,13 @@ import { launchChrome, openGame, serveBuild, VIEWPORT } from './shared.ts';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { seed: { type: 'string', default: '1' }, webgl: { type: 'boolean', default: false } },
+  options: { seed: { type: 'string', default: '1' }, webgl: { type: 'boolean', default: false },
+    small: { type: 'boolean', default: false } },
 });
 const names = positionals.length > 0 ? positionals : [...Object.keys(trailShots), ...Object.keys(shots)];
 
 async function capture(browser: Browser, url: string): Promise<{ image: Buffer; gpu: string }> {
-  const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: values.small ? { width: 960, height: 540 } : VIEWPORT, deviceScaleFactor: 1 });
   try {
     await openGame(page, url);
     return { image: await page.screenshot(), gpu: await page.evaluate(() => window.ridgeline.gpuName) };

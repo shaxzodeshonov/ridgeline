@@ -6,6 +6,7 @@ import { float, mix, positionGeometry, sin, smoothstep, uniform, uv, vec3 } from
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { BikeState } from '../bike/physics.ts';
 import { config } from '../core/config.ts';
+import { mergeMeshes } from './merge.ts';
 
 /** How far the fork leans back from upright, in radians. */
 const RAKE = 0.45;
@@ -142,6 +143,7 @@ export class Cockpit {
       this.group.add(upper);
       this.arms.push({ upper, hand: side > 0 ? this.throttleHand : this.clutchHand, elbow: new Vector3(0.47 * side, 0.4, 0.06) });
     }
+    mergeMeshes(this.group, this.arms.map((a) => a.upper));
     this.group.traverse((o) => { o.frustumCulled = false; });
   }
 

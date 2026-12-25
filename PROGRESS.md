@@ -1,5 +1,52 @@
 # Progress
 
+## Phases 3 to 7: the mountain and the whole game (first full version, 25 Dec 2026, all gates open)
+
+The owner asked for all remaining phases in one go, so no gate has been judged yet.
+
+Gates, for the owner to judge:
+
+- [ ] Phase 3: a screenshot looks like something you would post, at 60 fps on High
+- [ ] Phase 4: full run without loading pauses; you finish it, and can read corners before you reach them
+- [ ] Phase 5: each section makes you ride differently
+- [ ] Phase 6: someone new finishes, or crashes and restarts, without help
+- [ ] Phase 7: works in Chrome, Edge, Firefox and Safari, and meets the budgets
+
+Built:
+
+- **Look:** ground, plants, rocks, bike, gloves and sky, all made in code. Shadows, corner shading, glow,
+  grain, dust, mud and splashes.
+- **Trail:** 2.5 km in four sections, 10 checkpoints, six jumps, roots, bumps, puddles. Editor at `?editor`.
+- **Weather:** evening, side wind, fog, rain, night storm. Rain and mud land on the visor; F wipes it.
+- **Game:** menu, 3-2-1, speed, gear and time, splits, results, ghost of your best run, settings, hints, credits.
+- **Launch:** three quality levels, a 3-second test on the first visit, resolution that adapts, loading
+  screen, message for unsupported browsers, picture to share, counters for start, crash, finish and restart.
+
+### Measured (in a cloud container without a graphics card)
+
+- On High, the busiest place has 221 draw calls (limit 300) and 1.25 M triangles (limit 2.5 M).
+- The test rider finishes the trail in about 188 s without crashing.
+- Restart takes 0.5 s, plus nothing to load.
+- `npm run play` clicks through the whole game in a real browser.
+
+### Not verified
+
+- **Frame rate.** Run `npm run perf`, and `npm run perf -- --from 750` for the forest, on the PC.
+- How riding the trail feels, how it sounds, a real gamepad, motion comfort.
+- Firefox, Safari and Edge. WebGL 2 and WebGPU were both drawn in Chromium only.
+
+### Good to know
+
+- **Debug keys** at `?debug`: 1 to 4 jump to a section, 5 to 9 force a weather, 0 returns to normal,
+  L is lightning. Your saved tuning sliders are only used at `?debug` and `?field`.
+- **Phase 1 test field** is now at `?field`.
+- **Counters are off.** To use them, enable Web Analytics in the Vercel project and add the
+  environment variable `VITE_ANALYTICS=1`.
+- **Changing the trail** makes old best times unfair: raise `TRACK_VERSION` in `src/game/saves.ts`.
+- **WebGPU pictures are blank in the cloud container**, also for the old test field, because its software
+  graphics cannot show them. Use `npm run shot -- --webgl` there.
+- `src/view/merge.ts` joins model parts. Without it the scene needs over 600 draw calls.
+
 ## Phase 2: Real sound (built 25 Dec 2026, gate open)
 
 Gate, for the owner to judge:
@@ -86,7 +133,7 @@ Gate:
 
 ### Useful addresses
 
-- `?shot=jump-air`: fixed picture. Names are in `src/debug/shots.ts`. `&seed=` changes nothing on the
+- `?shot=jump-air`: fixed picture. Names are in `src/debug/shots.ts` and `src/debug/trailShots.ts`. `&seed=` changes nothing on the
   test field, whose layout is fixed. It matters again when Phase 2 grows a world.
 - `?webgl`: forces the WebGL 2 fallback.
 - `?perf`: no panels, extra timing. Used by `npm run perf`.

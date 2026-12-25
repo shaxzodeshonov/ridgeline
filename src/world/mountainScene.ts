@@ -1,8 +1,9 @@
 import { type Object3D, Mesh, MeshStandardNodeMaterial, BoxGeometry, CylinderGeometry, Group, PlaneGeometry, Scene, type WebGPURenderer, DoubleSide } from 'three/webgpu';
-import { mix, positionGeometry, sin, step, uv, vec3 } from 'three/tsl';
+import { mix, sin, step, uv, vec3 } from 'three/tsl';
 import type { BikeSim, BikeState } from '../bike/physics.ts';
 import type { Controls } from '../core/input.ts';
 import type { RiderCamera } from '../view/camera.ts';
+import { mergeMeshes } from '../view/merge.ts';
 import { Cockpit } from '../view/cockpit.ts';
 import { createGroundMaterial, forcedWetness } from '../view/groundMaterial.ts';
 import { createGroundTextures } from '../view/groundTextures.ts';
@@ -99,7 +100,7 @@ export class MountainScene {
     const hz = -fx * Math.sin(turn) + fz * Math.cos(turn);
     const { headlight } = this.sky;
     headlight.position.set(state.x + fx * 1.05, state.y + 0.42, state.z + fz * 1.05);
-    headlight.target.position.set(state.x + hx * 16, state.y - 1.7 + state.pitch * 14, state.z + hz * 16);
+    headlight.target.position.set(state.x + hx * 16, state.y - 0.95 + state.pitch * 14, state.z + hz * 16);
 
     // Things that only glow with the light around them.
     const brightness = Math.min(1, 0.025 + w.light * 0.9 + this.lamp * 0.13 + flash * 0.7);
@@ -129,7 +130,7 @@ export class MountainScene {
 function gates(): Group {
   const group = new Group();
   const post = new MeshStandardNodeMaterial({ roughness: 0.6 });
-  post.colorNode = mix(vec3(0.75, 0.75, 0.72), vec3(0.8, 0.13, 0.03), step(0, sin(positionGeometry.y.mul(9))));
+  post.colorNode = mix(vec3(0.75, 0.75, 0.72), vec3(0.8, 0.13, 0.03), step(0, sin(uv().y.mul(Math.PI * 10))));
   const cloth = new MeshStandardNodeMaterial({ roughness: 0.8, side: DoubleSide });
   const checks = step(0, sin(uv().x.mul(Math.PI * 24)).mul(sin(uv().y.mul(Math.PI * 4))));
   cloth.colorNode = mix(vec3(0.02), vec3(0.8), checks);
@@ -164,10 +165,15 @@ function gates(): Group {
       banner.castShadow = true;
       gate.add(banner, bar);
     }
-    group.add(gate);
+    gate.updateMatrixWorld(true);
+    for (const mesh of [...gate.children]) {
+      mesh.applyMatrix4(gate.matrix);
+      group.add(mesh);
+    }
   };
   put(6, 3.9, 4.4, true);
   put(TRAIL_LENGTH, 3.9, 4.4, true);
   mountainWorld.checkpoints.forEach((_, i) => { if (i > 0) put(i * 250, 2, 4.3, false); });
+  mergeMeshes(group);
   return group;
 }

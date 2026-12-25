@@ -1,6 +1,8 @@
 /**
  * npm run perf                  10 seconds at 1920x1080 in a real Chrome window
  * npm run perf -- --seconds 20 --webgl
+ * npm run perf -- --from 700     start at the checkpoint nearest to 700 m (the forest is the heaviest)
+ * npm run perf -- --quality medium
  * Leave the window alone while it runs. Compares against the budget in ROADMAP.md.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -9,7 +11,8 @@ import type {} from '../src/debug/hooks.ts';
 import { launchChrome, openGame, serveBuild, VIEWPORT } from './shared.ts';
 
 const { values } = parseArgs({
-  options: { seconds: { type: 'string', default: '10' }, webgl: { type: 'boolean', default: false } },
+  options: { seconds: { type: 'string', default: '10' }, webgl: { type: 'boolean', default: false },
+    from: { type: 'string', default: '0' }, quality: { type: 'string', default: 'high' } },
 });
 const seconds = Number(values.seconds);
 if (!(seconds > 0 && seconds <= 30)) throw new Error('--seconds must be from 1 to 30.');
@@ -18,7 +21,7 @@ const server = await serveBuild('perf');
 const browser = await launchChrome(false);
 try {
   const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
-  await openGame(page, `${server.url}?perf${values.webgl ? '&webgl' : ''}`);
+  await openGame(page, `${server.url}?perf&from=${Number(values.from)}&quality=${encodeURIComponent(values.quality)}${values.webgl ? '&webgl' : ''}`);
   // Let shader compilation and page loading settle before measuring.
   await page.waitForTimeout(2000);
   const result = await page.evaluate(async (duration) => {
