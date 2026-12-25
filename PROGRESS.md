@@ -1,12 +1,12 @@
 # Progress
 
-## Phase 1: Bike feel (built 26 Dec 2026, waiting for the owner's play-test)
+## Phase 1: Bike feel (done 26 Dec 2026)
 
-Gate, for the owner to decide:
+Gate, passed by the owner:
 
-- [ ] 10 minutes on the grey field is fun
-- [ ] Slides can be held on purpose
-- [ ] Jumps feel fair
+- [x] 10 minutes on the grey field is fun
+- [x] Slides can be held on purpose
+- [x] Jumps feel fair
 
 Built: bike physics, grey test field, box handlebars and rider camera, comfort settings, sine-wave
 engine sound, telemetry, tuning panel with export. No textures or models.
@@ -21,9 +21,9 @@ engine sound, telemetry, tuning panel with export. No textures or models.
   The big jump survives every speed tried with hands off. Leaning back with throttle at 20 m/s or
   more loops the bike.
 
-### Not verified
+### Not verified by the automatic checks
 
-- Feel: whether it is fun, and whether slides and jumps feel right. Only the numbers were checked.
+- Feel: judged by the owner (gate above), not by any test.
 - How the engine sounds. Its pitch was measured to follow the rpm and it starts after a click.
 - A real gamepad, motion sickness, and the frame rate on the Intel chip.
 
