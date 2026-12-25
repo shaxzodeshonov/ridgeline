@@ -1,0 +1,9 @@
+node_modules/
+dist/
+shots/
+perf/
+*.log
+.env*
+.vercel/
+assets-original/
+.claude/settings.local.json

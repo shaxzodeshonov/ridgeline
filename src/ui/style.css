@@ -1,0 +1,10 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #22262a; }
+canvas { display: block; }
+.overlay, .hint, .error {
+  position: fixed; margin: 0; color: #f2f4f5; background: rgb(20 23 26 / 0.78);
+  border-radius: 6px; padding: 10px 12px;
+}
+.overlay { top: 12px; left: 12px; font: 12px/1.5 Consolas, ui-monospace, monospace; pointer-events: none; }
+.hint { bottom: 12px; left: 12px; font: 13px/1.5 system-ui, sans-serif; pointer-events: none; }
+.error { inset: 0; margin: auto; width: min(420px, 80vw); height: fit-content; padding: 20px 24px; font: 15px/1.5 system-ui, sans-serif; }
+[hidden] { display: none !important; }
