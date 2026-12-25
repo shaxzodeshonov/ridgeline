@@ -13,6 +13,9 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "shot": "node tools/shot.ts",
+    "sounds": "node tools/sound/make.ts",
+    "sounds:play": "node tools/soundTest.ts",
+    "sounds:check": "node tools/sound/check.ts",
     "perf": "node tools/perf.ts"
   },
   "dependencies": {

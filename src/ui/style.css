@@ -8,3 +8,7 @@ canvas { display: block; }
 .hint { bottom: 12px; left: 12px; font: 13px/1.5 system-ui, sans-serif; pointer-events: none; }
 .error { inset: 0; margin: auto; width: min(420px, 80vw); height: fit-content; padding: 20px 24px; font: 15px/1.5 system-ui, sans-serif; }
 [hidden] { display: none !important; }
+.audio-page { position: fixed; inset: 0; overflow: auto; padding: 24px 32px; color: #f2f4f5; font: 15px/1.6 system-ui, sans-serif; }
+.audio-page label { display: grid; grid-template-columns: 60px minmax(200px, 520px) 70px; gap: 12px; align-items: center; }
+.audio-page button { margin: 0 4px 6px 0; }
+.audio-page button.active { background: #e2571e; color: #fff; }

@@ -37,7 +37,8 @@ export class Engine {
 
   private cutSeconds = 0;
   private secondsInGear = 0;
-  private limiting = false;
+  /** The rev limiter is cutting the spark. */
+  limiting = false;
 
   reset(): void {
     this.gear = 1;

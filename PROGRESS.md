@@ -1,5 +1,22 @@
 # Progress
 
+## Phase 2: Real sound (built 25 Dec 2026, gate open)
+
+Gate, for the owner to judge:
+
+- [ ] With eyes closed, you can tell throttle, gear changes, wheelspin and surface
+
+Built: engine loops at 6 rpm levels in two sets, gear shift, exhaust pops, rev limiter, tyres per
+surface, chain, suspension, wind, breathing and grunts, mixer with limiter, test page at `?audio`.
+
+### Good to know
+
+- **No sound is a recording yet.** `npm run sounds` calculates all 83 files. To use real ones, put WAV
+  files with the same names in `public/assets/audio`, add the names to KEEP in `tools/sound/make.ts`,
+  set their rpm in `src/audio/soundList.ts`, run `npm run sounds:check`, and update ASSETS.md.
+- `npm run sounds:check` measured every loop: no clicks, and every engine loop is within 0.1% of its rpm.
+- `npm run sounds:play` plays the sound in a real browser and checks the volume.
+
 ## Phase 1: Bike feel (done 26 Dec 2026)
 
 Gate, passed by the owner:

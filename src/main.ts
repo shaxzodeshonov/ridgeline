@@ -1,10 +1,11 @@
 import { WebGPURenderer } from 'three/webgpu';
-import { EngineSound } from './audio/engineSound.ts';
+import { GameSound } from './audio/gameSound.ts';
 import { BikeSim, createBikeState, initPhysics } from './bike/physics.ts';
 import { PHYSICS_DT } from './core/config.ts';
 import { attachKeyboard, createControls, Input } from './core/input.ts';
 import { FixedLoop } from './core/loop.ts';
 import { RollingStats } from './core/stats.ts';
+import { audioPage } from './debug/audioPage.ts';
 import { Autopilot } from './debug/autopilot.ts';
 import { FieldScene } from './debug/fieldScene.ts';
 import type { RidgelineHooks } from './debug/hooks.ts';
@@ -124,7 +125,9 @@ async function start(): Promise<void> {
   const physicsMs = new RollingStats(STATS_SIZE);
   const cpuMs = new RollingStats(STATS_SIZE);
   const gpuMs = new RollingStats(STATS_SIZE);
-  const sound = new EngineSound();
+  const sound = new GameSound();
+  const air = { gust: 0, rain: 0, forest: 0 };
+  if (!perfMode) void sound.mixer.preload();
   // Measures a moving bike instead of a parked one.
   const pilot = perfMode ? new Autopilot() : null;
   const loop = new FixedLoop((dt) => {
@@ -146,7 +149,7 @@ async function start(): Promise<void> {
       + 'C checkpoint · R restart · 1 to 7 places on the field · ` hide panels';
     document.body.append(hint);
     addEventListener('pointerdown', () => {
-      sound.start();
+      void sound.start();
       hint.innerHTML = hint.innerHTML.replace('Click for sound<br>', '');
     });
     addEventListener('keydown', (event) => {
@@ -183,7 +186,7 @@ async function start(): Promise<void> {
     sim.interpolate(loop.alpha, view);
     rider.update(view, sim.crashed, elapsed / 1000);
     cockpit.update(view);
-    sound.update(view, sim.crashed);
+    sound.update(view, sim, air, false, elapsed / 1000);
     renderer.render(scene, rider.camera);
     cpuMs.push(performance.now() - began);
 
@@ -196,7 +199,8 @@ async function start(): Promise<void> {
   });
 }
 
-start().catch((error: unknown) => {
+const boot = params.has('audio') ? async (): Promise<void> => audioPage() : start;
+boot().catch((error: unknown) => {
   console.error(error);
   showError('The game could not start its graphics. Update your browser or graphics driver, then reload.');
 });
