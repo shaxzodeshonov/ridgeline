@@ -27,6 +27,9 @@ const MAX_SUSPENSION_SPEED = 14;
 const MIN_AIR_SECONDS = 0.3;
 const GROUND_STIFFNESS = 60000;
 const GROUND_DAMPING = 2000;
+/** Objects closer than this are solid, checked again every so many steps. */
+const SOLID_RANGE = 60;
+const SOLID_EVERY = 60;
 
 /** Parts of the bike that can touch the ground: right, up, forward from the centre of mass. */
 const BODY_POINTS: readonly (readonly [number, number, number])[] = [
@@ -51,6 +54,14 @@ export interface BikeWorld {
   checkpoints: readonly Checkpoint[];
   /** Further out than this puts the bike back at its checkpoint. */
   limit: number;
+  /** Same, for worlds that are not square. */
+  outside?: (x: number, z: number) => boolean;
+  /** Checkpoints only count forwards, never backwards. */
+  ordered?: boolean;
+  /** Overrides config.crash.checkpointRadius. */
+  checkpointRadius?: number;
+  /** Wind in m/s. `seconds` is physics time since the start, so runs repeat. */
+  windAt?: (x: number, z: number, seconds: number, out: { x: number; z: number }) => void;
 }
 
 /** Everything the camera, sound and overlay need. Only numbers, so it can be blended. */
@@ -150,6 +161,10 @@ export class BikeSim {
   private readonly rear = new Wheel();
   private readonly tumble = new Tumble();
   private crashSeconds = 0;
+  /** Physics steps since the last full restart. */
+  private steps = 0;
+  private readonly wind = { x: 0, z: 0 };
+  private readonly solids: RAPIER.Collider[] = [];
   private airTime = 0;
   private hitSpeed = 0;
   private landingPitch = 0;
@@ -184,12 +199,12 @@ export class BikeSim {
     this.addShape(RAPIER.ColliderDesc.cuboid(0.4, 0.06, 0.1).setTranslation(0, 0.45, -0.5));
     this.addShape(RAPIER.ColliderDesc.capsule(0.25, 0.2).setTranslation(0, 0.45, 0.05));
     for (const o of place.obstacles) {
-      this.world.createCollider(
+      this.solids.push(this.world.createCollider(
         RAPIER.ColliderDesc.cuboid(o.halfX, o.halfY, o.halfZ)
           .setTranslation(o.x, place.heightAt(o.x, o.z) + o.halfY, o.z)
           .setRotation({ x: 0, y: Math.sin(o.heading / 2), z: 0, w: Math.cos(o.heading / 2) })
           .setFriction(0.3).setRestitution(0.1),
-      );
+      ));
     }
     this.goTo(0);
   }
@@ -211,6 +226,10 @@ export class BikeSim {
     const spot = this.place.checkpoints[this.checkpoint]!;
     const { heightAt } = this.place;
     this.engine.reset();
+    if (this.checkpoint === 0) this.steps = 0;
+    this.wind.x = 0;
+    this.wind.z = 0;
+    this.updateSolids(spot.x, spot.z);
     this.crashed = false;
     this.jumped = true;
     this.crashSeconds = 0;
@@ -253,6 +272,17 @@ export class BikeSim {
     this.saveState(0);
     // Both states move together, so the jump is not smeared by interpolation.
     Object.assign(this.previous, this.current);
+  }
+
+  /** Only objects near the bike take part in the physics. */
+  private updateSolids(x: number, z: number): void {
+    const { obstacles } = this.place;
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i]!;
+      const near = Math.abs(o.x - x) < SOLID_RANGE && Math.abs(o.z - z) < SOLID_RANGE;
+      const solid = this.solids[i]!;
+      if (solid.isEnabled() !== near) solid.setEnabled(near);
+    }
   }
 
   step(controls: Controls, dt: number): void {
@@ -298,6 +328,13 @@ export class BikeSim {
       if (this.touchGround(BODY_POINTS, 0.3)) reason ||= airborne ? 'bad angle' : 'rider hit the ground';
     }
     addScaled(this.force, this.v, -config.drag.air * Math.hypot(this.v.x, this.v.y, this.v.z));
+    this.steps++;
+    if (this.steps % SOLID_EVERY === 0) this.updateSolids(this.p.x, this.p.z);
+    if (this.place.windAt && !this.crashed) {
+      this.place.windAt(this.p.x, this.p.z, this.steps * PHYSICS_DT, this.wind);
+      this.force.x += this.wind.x * config.weather.windPush;
+      this.force.z += this.wind.z * config.weather.windPush;
+    }
 
     this.body.resetForces(false);
     this.body.resetTorques(false);
@@ -324,7 +361,8 @@ export class BikeSim {
       if (reason) this.crash(reason);
       else this.passCheckpoints();
     }
-    if (Math.max(Math.abs(this.p.x), Math.abs(this.p.z)) > this.place.limit) {
+    const lost = this.steps % 30 === 0 && this.place.outside?.(this.p.x, this.p.z);
+    if (lost || Math.max(Math.abs(this.p.x), Math.abs(this.p.z)) > this.place.limit) {
       this.goTo(this.checkpoint);
       return;
     }
@@ -505,7 +543,9 @@ export class BikeSim {
 
     // The lean is ours alone: drop whatever the other forces do to it.
     addScaled(torque, forward, -dot(torque, forward));
-    const target = this.targetLean(controls, speed);
+    const across = this.wind.x * levelRight.x + this.wind.z * levelRight.z;
+    const gust = across * config.weather.windLeanDeg * TO_RAD * clamp(speed / 6, 0, 1);
+    const target = this.targetLean(controls, speed) + gust;
     const { leanSeconds, leanSlowdownAtSpeed } = config.steering;
     let seconds = leanSeconds * (1 + leanSlowdownAtSpeed * clamp(speed / 34, 0, 1));
     if (!this.grounded) seconds *= 2.5;
@@ -515,8 +555,8 @@ export class BikeSim {
     addScaled(torque, forward, rollInertia * (k * k * (target - lean) - 2 * k * rollRate));
 
     const along = dot(v, rear.along);
-    const across = dot(v, rear.side);
-    const angle = Math.hypot(along, across) > 1.5 ? Math.atan2(across, Math.max(0.1, along)) : 0;
+    const sideways = dot(v, rear.side);
+    const angle = Math.hypot(along, sideways) > 1.5 ? Math.atan2(sideways, Math.max(0.1, along)) : 0;
     this.slideAngle = angle;
   }
 
@@ -785,8 +825,16 @@ export class BikeSim {
   }
 
   private passCheckpoints(): void {
-    const { checkpoints } = this.place;
-    const radius = config.crash.checkpointRadius;
+    const { checkpoints, ordered } = this.place;
+    const radius = this.place.checkpointRadius ?? config.crash.checkpointRadius;
+    if (ordered) {
+      // Riding wide past one does not block the ones after it.
+      for (let i = this.checkpoint + 1; i <= this.checkpoint + 2 && i < checkpoints.length; i++) {
+        const next = checkpoints[i]!;
+        if (Math.hypot(this.p.x - next.x, this.p.z - next.z) < radius) this.checkpoint = i;
+      }
+      return;
+    }
     for (let i = 0; i < checkpoints.length; i++) {
       const spot = checkpoints[i]!;
       if (Math.hypot(this.p.x - spot.x, this.p.z - spot.z) < radius) this.checkpoint = i;

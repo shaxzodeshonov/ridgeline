@@ -172,6 +172,19 @@ export const config = {
     groundShake: 0.006,
     landingShake: 0.05,
   },
+  weather: {
+    /** Share of the grip that dry ground loses when soaked. */
+    wetGripLoss: 0.15,
+    /** Side push in newtons per (m/s) of wind. */
+    windPush: 34,
+    /** Degrees a gust tips the bike over for each m/s of side wind. The player leans against it. */
+    windLeanDeg: 0.7,
+    /** Seconds between mud spots on the visor at full spray, and drops in full rain. */
+    mudSeconds: 0.16,
+    dropSeconds: 0.05,
+    /** Seconds for one wipe. */
+    wipeSeconds: 0.55,
+  },
   sound: {
     volume: 0.8,
     /** Loudness of each group. */
@@ -321,6 +334,14 @@ export const configRanges: {
     engineShake: [0, 0.01, 0.0005],
     groundShake: [0, 0.03, 0.001],
     landingShake: [0, 0.2, 0.01],
+  },
+  weather: {
+    wetGripLoss: [0, 0.6, 0.01],
+    windPush: [0, 120, 1],
+    windLeanDeg: [0, 3, 0.05],
+    mudSeconds: [0.02, 2, 0.02],
+    dropSeconds: [0.01, 1, 0.01],
+    wipeSeconds: [0.2, 1.5, 0.05],
   },
   sound: {
     volume: [0, 1, 0.01],
