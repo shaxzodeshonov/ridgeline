@@ -1,9 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { config, configRanges, PHYSICS_DT } from '../src/core/config.ts';
-import { createControls } from '../src/core/input.ts';
+import { afterEach, describe, expect, it } from 'vitest';
+import { config, configRanges } from '../src/core/config.ts';
 import { Rng } from '../src/core/rng.ts';
 import { RollingStats } from '../src/core/stats.ts';
-import { CubeSim } from '../src/debug/cube.ts';
+import { exportChanges, loadTuning, resetTuning, saveTuning } from '../src/core/tuning.ts';
 
 describe('Rng', () => {
   it('repeats for the same seed and differs for another', () => {
@@ -50,41 +49,34 @@ describe('RollingStats', () => {
   });
 });
 
-describe('CubeSim', () => {
-  const drive = (seed: number): CubeSim => {
-    const cube = new CubeSim();
-    const rng = new Rng(seed);
-    const controls = createControls();
-    for (let i = 0; i < 12000; i++) {
-      if (i % 30 === 0) {
-        controls.throttle = rng.next();
-        controls.frontBrake = rng.next() > 0.8 ? 1 : 0;
-        controls.steer = rng.range(-1, 1);
-      }
-      cube.step(controls, PHYSICS_DT);
-    }
-    return cube;
-  };
+describe('tuning export', () => {
+  afterEach(resetTuning);
 
-  it('ends in the same place for the same recorded input', () => {
-    expect(drive(5).current).toEqual(drive(5).current);
-    expect(drive(5).current).not.toEqual(drive(6).current);
+  it('lists only the changed values, laid out like config.ts', () => {
+    expect(exportChanges()).toBe('');
+    config.steering.leanSeconds = 0.3;
+    config.grip.mud = 0.1 + 0.2;
+    expect(exportChanges()).toBe(
+      '  steering: {\n    leanSeconds: 0.3, // was 0.25\n  },\n  grip: {\n    mud: 0.3, // was 0.4\n  },',
+    );
   });
 
-  it('turns right for positive steering', () => {
-    const cube = new CubeSim();
-    const controls = createControls();
-    controls.throttle = 1;
-    controls.steer = 1;
-    for (let i = 0; i < 60; i++) cube.step(controls, PHYSICS_DT);
-    expect(cube.current.x).toBeGreaterThan(0);
-    expect(cube.current.z).toBeLessThan(0);
+  it('brings changes back after a reload', () => {
+    config.steering.leanSeconds = 0.3;
+    const saved = saveTuning();
+    resetTuning();
+    expect(config.steering.leanSeconds).toBe(0.25);
+    loadTuning(saved);
+    expect(config.steering.leanSeconds).toBe(0.3);
   });
 
-  it('resets without a smeared frame', () => {
-    const cube = drive(5);
-    cube.step({ ...createControls(), restart: true }, PHYSICS_DT);
-    expect(cube.previous).toEqual(cube.current);
-    expect(cube.current.x).toBe(0);
+  it('ignores broken, unknown, out of range and outdated values', () => {
+    const before = structuredClone(config);
+    loadTuning('not json');
+    loadTuning(null);
+    loadTuning('{"steering.leanSeconds":[99,0.25],"steering.nothing":[1,1],"toString.length":[1,1],"grip.mud":["x",0.4]}');
+    // The default in config.ts has changed since this was saved, so config.ts wins.
+    loadTuning('{"steering.leanSeconds":[0.3,0.4]}');
+    expect(config).toEqual(before);
   });
 });

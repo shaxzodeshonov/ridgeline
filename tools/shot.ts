@@ -60,7 +60,8 @@ const server = await serveBuild('shot');
 const browser = await launchChrome(true);
 try {
   mkdirSync('shots', { recursive: true });
-  for (const name of names) {
+  const waiting = [...names];
+  const shoot = async (name: string): Promise<void> => {
     const url = `${server.url}?shot=${encodeURIComponent(name)}&seed=${values.seed}${values.webgl ? '&webgl' : ''}`;
     const [first, second] = await Promise.all([capture(browser, url), capture(browser, url)]);
     const file = `shots/${name}-seed${values.seed}${values.webgl ? '-webgl' : ''}.png`;
@@ -73,7 +74,12 @@ try {
       writeFileSync(file.replace('.png', '-second.png'), second.image);
       process.exitCode = 1;
     }
-  }
+  };
+  // Two shots at a time. More would make them fight over the graphics chip.
+  const worker = async (): Promise<void> => {
+    for (let name = waiting.shift(); name !== undefined; name = waiting.shift()) await shoot(name);
+  };
+  await Promise.all([worker(), worker()]);
 } finally {
   await browser.close();
   await server.close();

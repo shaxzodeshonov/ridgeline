@@ -22,12 +22,16 @@ function chainToThree(file: string, seen = new Set<string>()): string[] | null {
 const pureFiles = [
   ...readdirSync(join(src, 'bike'), { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.ts')).map((name) => join(src, 'bike', name)),
-  ...['height.ts', 'trail.ts', 'surfaces.ts'].map((name) => join(src, 'world', name)),
-  join(src, 'debug/cube.ts'),
+  ...['height.ts', 'trail.ts', 'surfaces.ts', 'testField.ts'].map((name) => join(src, 'world', name)),
+  join(src, 'debug/autopilot.ts'),
   join(src, 'core/loop.ts'),
 ].filter((file) => existsSync(file));
 
 describe('physics runs without Three.js', () => {
+  it('finds the physics files', () => {
+    expect(pureFiles.length).toBeGreaterThanOrEqual(10);
+  });
+
   it.each(pureFiles)('%s', (file) => {
     expect(chainToThree(file)).toBeNull();
   });

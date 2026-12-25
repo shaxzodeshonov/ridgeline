@@ -1,5 +1,47 @@
 # Progress
 
+## Phase 1: Bike feel (built 26 Dec 2026, waiting for the owner's play-test)
+
+Gate, for the owner to decide:
+
+- [ ] 10 minutes on the grey field is fun
+- [ ] Slides can be held on purpose
+- [ ] Jumps feel fair
+
+Built: bike physics, grey test field, box handlebars and rider camera, comfort settings, sine-wave
+engine sound, telemetry, tuning panel with export. No textures or models.
+
+### Measured
+
+- All 84 tests pass, including every physics test in roadmap section 3.
+- Perf on the RTX 3050 with the bike being ridden: physics 120.0 Hz, frame p95 7.1 ms, physics p95
+  0.4 ms, 31 draw calls, 273 k triangles, nothing dropped.
+- In simulation: 0 to 20 m/s in about 4.5 s, top speed about 32 m/s. Full throttle and full steering
+  slides about 23° on packed, 26° on loose and 32° on mud, and straightens about 1 s after letting go.
+  The big jump survives every speed tried with hands off. Leaning back with throttle at 20 m/s or
+  more loops the bike.
+
+### Not verified
+
+- Feel: whether it is fun, and whether slides and jumps feel right. Only the numbers were checked.
+- How the engine sounds. Its pitch was measured to follow the rpm and it starts after a click.
+- A real gamepad, motion sickness, and the frame rate on the Intel chip.
+
+### Good to know
+
+- **How the bike works.** One Rapier body with two wheel contacts of our own. Rapier only handles the
+  posts and the wall: the ground is `heightAt()`, and the visible field is built from it too.
+  Lean is set directly by a spring, not by balance. The rider helps with countersteer, throttle and
+  landings. Every help has a value in config.ts.
+- **Changed from the roadmap's starting values:** compression damping 640 to 800 and rebound 1000 to
+  1500. With the originals the bike bounced and pitched over after fast landings.
+- **Field of view** is measured from left to right on a 16:9 screen.
+- **Slider changes are saved in the browser** and survive a reload. If the bike feels different from
+  config.ts, press "Undo all my changes". Tests, shots and perf ignore saved changes.
+- **`npm run perf`** rides a lap by itself (`src/debug/autopilot.ts`).
+- Run tests, shots and perf one after another. Together they overload the laptop and tests time out.
+- The game is one 5.2 MB script, mostly Rapier. The field takes about 0.8 s to build at load.
+
 ## Phase 0: Setup (done 26 Dec 2026)
 
 Gate:
@@ -24,11 +66,10 @@ Gate:
 - **WebGL 2 shots** can differ by one brightness level on a few pixels. That is GPU rounding, and
   `npm run shot` allows only that.
 - `core/events.ts` from the roadmap does not exist yet, because nothing needs it.
-- Rapier is installed but unused until Phase 1.
-- `src/debug/cube.ts` and `src/debug/testScene.ts` are stand-ins that Phase 1 replaces.
 
 ### Useful addresses
 
-- `?shot=cube-auto&seed=1`: fixed picture. Names are in `src/debug/shots.ts`.
+- `?shot=jump-air`: fixed picture. Names are in `src/debug/shots.ts`. `&seed=` changes nothing on the
+  test field, whose layout is fixed. It matters again when Phase 2 grows a world.
 - `?webgl`: forces the WebGL 2 fallback.
 - `?perf`: no panels, extra timing. Used by `npm run perf`.
