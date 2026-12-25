@@ -77,6 +77,20 @@ try {
   });
   check('restart takes under a second', taken < 1, `${taken.toFixed(2)} s of game time`);
 
+  // Full throttle without steering ends in a tree. Stepped by hand, because slow computers would need minutes.
+  const crash = await page.evaluate(async () => {
+    const { sim } = window.ridgeline;
+    const frame = (): Promise<unknown> => new Promise(requestAnimationFrame);
+    const push = { throttle: 1, frontBrake: 0, rearBrake: 0, steer: 0, lean: 0, wipe: false, shiftUp: false, shiftDown: false, checkpoint: false, restart: false };
+    sim!.goTo(8);
+    for (let i = 0; i < 40 * 120 && !sim!.crashed; i++) sim!.step(push, 1 / 120);
+    const crashed = sim!.crashed;
+    const until = performance.now() + 60_000;
+    while (sim!.crashed && performance.now() < until) await frame();
+    return { crashed, back: !sim!.crashed && sim!.checkpoint === 8, reason: sim!.crashReason };
+  });
+  check('a crash puts you back at the checkpoint', crash.crashed && crash.back, crash.reason);
+
   await page.evaluate(() => {
     window.ridgeline.autopilot = true;
     window.ridgeline.sim!.goTo(9);
