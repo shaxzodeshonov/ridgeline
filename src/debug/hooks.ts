@@ -1,3 +1,4 @@
+import type { BikeSim } from '../bike/physics.ts';
 import type { FixedLoop } from '../core/loop.ts';
 import type { RollingStats } from '../core/stats.ts';
 
@@ -14,6 +15,9 @@ export interface RidgelineHooks {
   /** Whole frame of JavaScript work, including physics. */
   cpuMs?: RollingStats;
   gpuMs?: RollingStats;
+  sim?: BikeSim;
+  /** Set by tools/play.ts: the test rider takes over the bars. */
+  autopilot?: boolean;
   render?: { drawCalls: number; triangles: number };
 }
 

@@ -158,6 +158,11 @@ export const config = {
     tumbleSeconds: 1.2,
     checkpointRadius: 6,
   },
+  run: {
+    countdownSeconds: 3,
+    /** Before you can ride after pressing R. The roadmap allows 1 second in all. */
+    restartSeconds: 0.5,
+  },
   camera: {
     /** Added to the field of view at top speed. */
     speedFov: 10,
@@ -180,7 +185,7 @@ export const config = {
     /** Degrees a gust tips the bike over for each m/s of side wind. The player leans against it. */
     windLeanDeg: 0.7,
     /** Seconds between mud spots on the visor at full spray, and drops in full rain. */
-    mudSeconds: 0.16,
+    mudSeconds: 0.26,
     dropSeconds: 0.05,
     /** Seconds for one wipe. */
     wipeSeconds: 0.55,
@@ -323,6 +328,10 @@ export const configRanges: {
     landingSpeed: [5, 25, 0.5],
     tumbleSeconds: [0.2, 4, 0.1],
     checkpointRadius: [2, 20, 1],
+  },
+  run: {
+    countdownSeconds: [0, 5, 0.5],
+    restartSeconds: [0, 1, 0.05],
   },
   camera: {
     speedFov: [0, 25, 1],

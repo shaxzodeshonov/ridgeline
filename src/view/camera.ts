@@ -39,7 +39,7 @@ class Spring {
 
 /** The rider's eyes. */
 export class RiderCamera {
-  readonly camera = new PerspectiveCamera(60, REFERENCE_ASPECT, 0.05, 600);
+  readonly camera = new PerspectiveCamera(60, REFERENCE_ASPECT, 0.05, 1500);
   private readonly roll = new Spring();
   private readonly pitch = new Spring();
   private readonly look = new Spring();

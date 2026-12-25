@@ -12,3 +12,46 @@ canvas { display: block; }
 .audio-page label { display: grid; grid-template-columns: 60px minmax(200px, 520px) 70px; gap: 12px; align-items: center; }
 .audio-page button { margin: 0 4px 6px 0; }
 .audio-page button.active { background: #e2571e; color: #fff; }
+.ui { position: fixed; inset: 0; pointer-events: none; color: #f4f2ee; font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.ui.open { background: linear-gradient(90deg, rgb(12 14 16 / 0.82), rgb(12 14 16 / 0.35)); pointer-events: auto; overflow: auto; }
+.panel { box-sizing: border-box; width: min(560px, 100vw); min-height: 100%; padding: 8vh 32px 32px max(32px, 6vw); display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.panel h1 { margin: 0; font-size: clamp(44px, 8vw, 84px); line-height: 1; letter-spacing: -0.03em; }
+.panel h2 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
+.panel h3 { margin: 10px 0 0; font-size: 17px; }
+.panel p { margin: 0; max-width: 46ch; }
+.panel nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.ui button { font: 600 17px/1 system-ui, sans-serif; color: inherit; background: rgb(255 255 255 / 0.12); border: 0; border-radius: 8px; padding: 15px 22px; cursor: pointer; }
+.ui button:hover { background: rgb(255 255 255 / 0.22); }
+.ui button.main { background: #f0762b; color: #16110c; }
+.ui button.main:hover { background: #ff8f47; }
+.ui :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.panel table { border-collapse: collapse; font-size: 15px; }
+.panel th, .panel td { text-align: left; font-weight: 400; padding: 3px 24px 3px 0; }
+.panel th { color: #c9c5bd; }
+.panel td + td { color: #c9c5bd; }
+.panel .final { font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+.panel .best:empty { display: none; }
+.panel .best { font-weight: 600; }
+.panel td.faster, .split.faster { color: #7fe0a0; }
+.panel td.slower, .split.slower { color: #ffb08a; }
+.panel label { display: grid; grid-template-columns: 210px 1fr 90px; gap: 14px; align-items: center; min-height: 32px; }
+.panel label input[type=checkbox] { justify-self: start; width: 20px; height: 20px; }
+.panel input, .panel select { accent-color: #f0762b; font: inherit; }
+.track { height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.16); overflow: hidden; }
+.track .fill { height: 100%; width: 0; background: #f0762b; transition: width 0.2s; }
+.hud { position: absolute; inset: 0; text-shadow: 0 1px 6px rgb(0 0 0 / 0.55); }
+.hud .time { position: absolute; top: 26px; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 600; }
+.hud .split { position: absolute; top: 68px; left: 0; right: 0; text-align: center; font-size: 22px; font-weight: 600; white-space: pre; opacity: 0; transition: opacity 0.25s; }
+.hud .split.shown { opacity: 1; }
+.hud .dial { position: absolute; right: 44px; bottom: 34px; display: flex; align-items: baseline; gap: 8px; }
+.hud .speed { font-size: 58px; font-weight: 700; line-height: 1; }
+.hud .gear { font-size: 32px; font-weight: 600; margin-left: 12px; min-width: 1ch; }
+.count { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font-size: 130px; font-weight: 700; line-height: 1; text-shadow: 0 2px 20px rgb(0 0 0 / 0.5); }
+.count.go { color: #ffa25e; }
+.keys { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); padding: 11px 18px; border-radius: 8px; background: rgb(12 14 16 / 0.72); font-size: 18px; opacity: 0; transition: opacity 0.3s; }
+.keys.shown { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ui * { transition: none !important; } }
+@media (max-width: 640px) { .panel label { grid-template-columns: 1fr; gap: 2px; } }
+.editor { display: grid; grid-template-columns: minmax(320px, 1fr) 460px; gap: 24px; padding: 24px; color: #eee; background: #1b1e21; min-height: 100vh; box-sizing: border-box; height: 100%; overflow: auto; font: 15px/1.5 system-ui, sans-serif; }
+.editor canvas { width: 100%; max-height: 90vh; object-fit: contain; position: sticky; top: 24px; }
+.editor input { width: 74px; }

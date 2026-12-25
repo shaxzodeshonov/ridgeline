@@ -98,6 +98,15 @@ export class Input {
     this.held.delete(code);
   }
 
+  /** False while a menu is open, so its keys work the menu instead. */
+  enabled = true;
+
+  /** Forgets every press that no step has used yet. */
+  clear(): void {
+    this.releaseAll();
+    for (const key of Object.keys(this.pending) as PressAction[]) this.pending[key] = false;
+  }
+
   /** Call when the window loses focus, or keys stay stuck down. */
   releaseAll(): void {
     this.held.clear();
@@ -191,7 +200,7 @@ export function attachKeyboard(input: Input, target: Window): void {
   target.addEventListener('keydown', (event) => {
     // Leave browser shortcuts (Ctrl+R) and typing in the debug panel alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.target instanceof HTMLInputElement) return;
+    if (!input.enabled || event.target instanceof HTMLInputElement) return;
     if (input.keyDown(event.code)) event.preventDefault();
   });
   target.addEventListener('keyup', (event) => input.keyUp(event.code));

@@ -24,7 +24,8 @@ export function sectionAt(s: number): number {
 }
 
 /** [length in metres, turn in degrees]. Positive turns left. The lengths add up to the whole trail. */
-const LAYOUT: readonly (readonly [number, number])[] = [
+export type Layout = readonly (readonly [number, number])[];
+const LAYOUT: Layout = [
   // Ridge
   [70, 0], [50, 30], [70, -55], [100, 0], [55, 60], [55, -20], [80, 0], [50, -70], [70, 45],
   // Forest
@@ -35,9 +36,13 @@ const LAYOUT: readonly (readonly [number, number])[] = [
   [60, 0], [45, -70], [55, 0], [50, 110], [80, 0], [45, -80], [65, 0], [45, 75], [55, -35], [100, 0],
 ];
 
+/** Another layout from the trail editor, put here by the page before this file loads. */
+const custom = (globalThis as { ridgelineTrail?: { layout: Layout; jumps: readonly TrailJump[] } }).ridgelineTrail;
+export const layout: Layout = custom?.layout ?? LAYOUT;
+
 /** Straight tabletop jumps. `s` is where the ramp begins. */
 export interface TrailJump { s: number; ramp: number; top: number; landing: number; height: number }
-export const trailJumps: readonly TrailJump[] = [
+export const trailJumps: readonly TrailJump[] = custom?.jumps ?? [
   { s: 222, ramp: 7, top: 5, landing: 16, height: 0.9 },
   { s: 412, ramp: 8, top: 7, landing: 22, height: 1.3 },
   { s: 742, ramp: 6, top: 4, landing: 14, height: 0.8 },
@@ -106,32 +111,39 @@ function rolling(s: number): number {
   return calm * (0.9 * Math.sin(s / 17.3) + 1.2 * Math.sin(s / 31.7 + 1.3)) * (sectionAt(s) === 2 ? 0.45 : 0.8);
 }
 
-function layLine(): void {
+/** Draws a layout from above. The arrays hold SAMPLES numbers each. */
+export function trace(plan: Layout, x: Float64Array, z: Float64Array, heading: Float64Array, curve: Float64Array): void {
   const raw = new Float64Array(SAMPLES);
   let s = LEAD_IN;
-  for (const [length, turn] of LAYOUT) {
-    for (let i = 0; i < length; i++) raw[s++] = (turn * Math.PI) / 180 / length;
+  for (const [length, turn] of plan) {
+    for (let i = 0; i < length && s < SAMPLES; i++) raw[s++] = (turn * Math.PI) / 180 / length;
   }
   // Corners open and close gradually.
   for (let pass = 0; pass < 2; pass++) {
-    const from = pass === 0 ? raw : lineCurve.slice();
+    const from = pass === 0 ? raw : curve.slice();
     for (let i = 0; i < SAMPLES; i++) {
       let sum = 0;
       for (let k = -6; k <= 6; k++) sum += from[Math.min(SAMPLES - 1, Math.max(0, i + k))]!;
-      lineCurve[i] = sum / 13;
+      curve[i] = sum / 13;
     }
   }
-  let heading = 0;
-  let x = 0;
-  let z = LEAD_IN;
+  let turn = 0;
+  let px = 0;
+  let pz = LEAD_IN;
+  for (let i = 0; i < SAMPLES; i++) {
+    x[i] = px; z[i] = pz; heading[i] = turn;
+    const middle = turn + curve[i]! / 2;
+    px -= Math.sin(middle);
+    pz -= Math.cos(middle);
+    turn += curve[i]!;
+  }
+}
+
+function layLine(): void {
+  trace(layout, lineX, lineZ, lineHeading, lineCurve);
   let y = 160;
   for (let i = 0; i < SAMPLES; i++) {
-    lineX[i] = x; lineZ[i] = z; lineHeading[i] = heading;
     lineY[i] = y + rolling(i - LEAD_IN);
-    const middle = heading + lineCurve[i]! / 2;
-    x -= Math.sin(middle);
-    z -= Math.cos(middle);
-    heading += lineCurve[i]!;
     y -= steepness(i - LEAD_IN);
   }
 }

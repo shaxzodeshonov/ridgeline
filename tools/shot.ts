@@ -1,6 +1,6 @@
 /**
  * npm run shot                      every screenshot, seed 1
- * npm run shot -- cube-auto --seed 7 --webgl
+ * npm run shot -- trail-forest --seed 7 --webgl
  * Each picture is taken twice in separate tabs and must match. The only difference
  * allowed is GPU rounding: one brightness level, on at most 1 pixel in 10,000.
  */
@@ -9,13 +9,14 @@ import { parseArgs } from 'node:util';
 import type { Browser } from '@playwright/test';
 import type {} from '../src/debug/hooks.ts';
 import { shots } from '../src/debug/shots.ts';
+import { trailShots } from '../src/debug/trailShots.ts';
 import { launchChrome, openGame, serveBuild, VIEWPORT } from './shared.ts';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { seed: { type: 'string', default: '1' }, webgl: { type: 'boolean', default: false } },
 });
-const names = positionals.length > 0 ? positionals : Object.keys(shots);
+const names = positionals.length > 0 ? positionals : [...Object.keys(trailShots), ...Object.keys(shots)];
 
 async function capture(browser: Browser, url: string): Promise<{ image: Buffer; gpu: string }> {
   const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });

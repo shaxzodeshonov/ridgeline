@@ -16,6 +16,7 @@
     "sounds": "node tools/sound/make.ts",
     "sounds:play": "node tools/soundTest.ts",
     "sounds:check": "node tools/sound/check.ts",
+    "play": "node tools/play.ts",
     "perf": "node tools/perf.ts"
   },
   "dependencies": {

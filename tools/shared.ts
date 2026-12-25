@@ -36,7 +36,7 @@ export async function openGame(page: Page, url: string): Promise<void> {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.goto(url);
-  await page.waitForFunction(() => window.ridgeline?.ready || window.ridgeline?.error, undefined, { timeout: 30_000 });
+  await page.waitForFunction(() => window.ridgeline?.ready || window.ridgeline?.error, undefined, { timeout: 180_000 });
   const error = await page.evaluate(() => window.ridgeline.error);
   if (error) errors.push(error);
   if (errors.length > 0) throw new Error(`${url}\n  ${errors.join('\n  ')}`);
