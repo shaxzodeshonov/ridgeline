@@ -1,17 +1,21 @@
 # Progress
 
-## Phase 0: Setup (built and checked locally on 25 Dec 2026)
+## Phase 0: Setup (done 26 Dec 2026)
 
 Gate:
 
 - [x] A cube moves at a stable 120 Hz
 - [x] Tests run
 - [x] The screenshot script saves an image
-- [ ] The preview link opens: waiting, nothing is online yet
-- [ ] Play-test by the owner, including a real gamepad
+- [x] The preview link opens: https://ridgeline-wine.vercel.app
+- [x] Play-test by the owner
+- [ ] Real gamepad: only simulated input has been tested
 
 ### Good to know
 
+- **Going online.** The GitHub repo `shaxzodeshonov/ridgeline` is private. Vercel builds every push:
+  `main` goes to the address above, which anyone can open, and other branches get preview links that
+  need a Vercel login. Push as `shaxzodeshonov`; the GitHub CLI may have another account active.
 - **Two graphics chips.** `npm run perf` and `npm run shot` ask Chrome for the fast one. A normal
   Chrome window may still use the Intel chip: read the first line of the on-screen numbers.
 - **Occasional freezes in perf.** Of the runs on 25 Dec, two had one freeze each (about 0.8 s, and
