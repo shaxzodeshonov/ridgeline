@@ -17,6 +17,24 @@ export const config = {
     /** Holding Y this long restarts the run; a shorter press goes to the checkpoint. */
     holdToRestartMs: 500,
   },
+  /** Riding help. The player sets `amount` in the settings, the rest says what full help means. */
+  help: {
+    amount: 0.8,
+    /** Share of the steering that follows the trail by itself. */
+    follow: 0.5,
+    /** Share of the player's own steering taken away, so a key press is gentler. */
+    soften: 0.4,
+    /** How much the edge of the trail holds the bike back. */
+    edgeGuard: 1,
+    /** Share of the steering that turns back to the trail from the edge and beyond. */
+    wayBack: 2,
+    /** The help eases the speed down to this beside the trail, in m/s. */
+    offTrailSpeed: 14,
+    /** Share of the grip used in corners before the help slows the bike down. */
+    cornerGrip: 0.55,
+    /** Brake per m/s too fast. */
+    brake: 0.15,
+  },
   /** For the player's comfort, not for tuning the bike. */
   comfort: {
     /** 0 = none, 1 = full. */
@@ -239,6 +257,16 @@ export const configRanges: {
     stickDeadzone: [0, 0.4, 0.01],
     triggerDeadzone: [0, 0.3, 0.01],
     holdToRestartMs: [200, 1500, 50],
+  },
+  help: {
+    amount: [0, 1, 0.05],
+    follow: [0, 1.5, 0.05],
+    soften: [0, 0.8, 0.05],
+    edgeGuard: [0, 1, 0.05],
+    wayBack: [0, 2.5, 0.05],
+    offTrailSpeed: [5, 35, 1],
+    cornerGrip: [0.3, 1.2, 0.05],
+    brake: [0, 0.5, 0.01],
   },
   comfort: {
     cameraShake: [0, 1, 0.05],

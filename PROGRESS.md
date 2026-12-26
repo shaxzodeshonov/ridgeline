@@ -13,6 +13,24 @@ Phases 4 to 7 were built in one go on 26 Dec 2026, because the owner asked for a
 7. Try a real gamepad, and one ride on battery or on the Intel chip.
 8. Open it in Firefox and, if you can, Safari.
 
+## Easier controls (26 Dec 2026)
+
+The owner rode the whole game and said it works but is hard to control. Measured with five simulated people who can only press
+keys and react after 0.2 to 0.4 s (`tests/keyRider.ts`), each riding the whole trail in full weather:
+
+| | Crashes, all five | Time beside the trail |
+|---|---|---|
+| Before | 76, and three never finished | 18% |
+| Now, riding help at 80% | 1, all finish | 4% |
+| Riding help off, new stones | 52, stopped after 320 s each | 20% |
+
+- **Riding help** (`src/game/rideHelp.ts`, first slider in the settings): follows bends at half strength, makes key presses gentler,
+  holds the bike back at the edge, and slows down for corners. Holding W alone still leaves the trail: the player has to steer.
+- Solid stones now stand at least 2.6 m from the edge. It was 0.75 m, and a 20 cm stone was enough to crash.
+- The bike itself did not change. Slower or smaller steering was tried and did not help.
+- Best times ridden with and without help share one list.
+- [ ] The owner says it is no longer too hard
+
 ## Phase 7: Polish (built 26 Dec 2026)
 
 Gate:

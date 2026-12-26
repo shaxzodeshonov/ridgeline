@@ -8,6 +8,8 @@ export interface Settings {
   /** Null until the first-start test has picked one. */
   quality: Quality | null;
   volume: number;
+  /** 0 = none, 1 = full. */
+  ridingHelp: number;
   fieldOfView: number;
   cameraShake: number;
   horizonLock: number;
@@ -22,7 +24,7 @@ export interface Store { getItem(key: string): string | null; setItem(key: strin
 
 const KEY = 'ridgeline-save-1';
 const defaults = (): Settings => ({
-  quality: null, volume: config.sound.volume, fieldOfView: config.comfort.fieldOfView, cameraShake: config.comfort.cameraShake,
+  quality: null, volume: config.sound.volume, ridingHelp: config.help.amount, fieldOfView: config.comfort.fieldOfView, cameraShake: config.comfort.cameraShake,
   horizonLock: config.comfort.horizonLock, motionBlur: true, ghost: true, miles: false,
 });
 
@@ -46,7 +48,7 @@ export class Saves {
   private read(raw: Record<string, unknown>): void {
     const from = (raw.settings ?? {}) as Record<string, unknown>;
     const to = this.settings as unknown as Record<string, unknown>;
-    const limits: Record<string, readonly [number, number, number]> = { ...configRanges.comfort, volume: configRanges.sound.volume };
+    const limits: Record<string, readonly [number, number, number]> = { ...configRanges.comfort, volume: configRanges.sound.volume, ridingHelp: configRanges.help.amount };
     for (const [key, value] of Object.entries(this.settings)) {
       const saved = from[key];
       if (key === 'quality') {
@@ -67,6 +69,7 @@ export class Saves {
   apply(): void {
     const { settings } = this;
     config.sound.volume = settings.volume;
+    config.help.amount = settings.ridingHelp;
     config.comfort.fieldOfView = settings.fieldOfView;
     config.comfort.cameraShake = settings.cameraShake;
     config.comfort.horizonLock = settings.horizonLock;

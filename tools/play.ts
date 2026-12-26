@@ -152,8 +152,9 @@ async function wholeRide(): Promise<void> {
 
 try {
   mkdirSync('shots', { recursive: true });
-  // Three separate visits at the same time, to save waiting.
-  await Promise.all([firstVisit(), newRider(), wholeRide()]);
+  // The first visit measures the graphics, so it runs alone. The other two save waiting.
+  await firstVisit();
+  await Promise.all([newRider(), wholeRide()]);
 } finally {
   await browser.close();
   await server.close();

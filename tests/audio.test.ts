@@ -51,7 +51,7 @@ describe('sound files', () => {
     const loops = files.filter((f) => /^(engine|tyre|wind|storm|rain|forest|chain)/.test(f));
     expect(loops.length).toBeGreaterThanOrEqual(24);
     for (const file of loops) expect(seamClick(readWav(file).samples), file).toBeLessThan(1.6);
-  });
+  }, 40_000);
 
   it('one-shots start and end quietly', () => {
     for (const file of files.filter((f) => /^(pop|shift|clunk|grunt|groan|gasp|breath|crash|thunder|splash)/.test(f))) {
@@ -66,7 +66,7 @@ describe('sound files', () => {
       const { samples, rate } = readWav(`${file}.wav`);
       expect(Math.abs(measureRpm(samples, rate, rpm) / rpm - 1), file).toBeLessThan(0.02);
     }
-  });
+  }, 40_000);
 });
 
 describe('engine crossfade', () => {

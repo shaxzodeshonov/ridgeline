@@ -121,7 +121,7 @@ export class Screens {
   settings(): void {
     const s = this.saves.settings;
     const changed = (): void => { this.saves.apply(); this.saves.write(); this.actions.settingsChanged(); };
-    const slider = (label: string, key: 'volume' | 'fieldOfView' | 'cameraShake' | 'horizonLock', min: number, max: number, step: number, text: (v: number) => string): HTMLElement => {
+    const slider = (label: string, key: 'volume' | 'ridingHelp' | 'fieldOfView' | 'cameraShake' | 'horizonLock', min: number, max: number, step: number, text: (v: number) => string): HTMLElement => {
       const value = el('output', {}, text(s[key]));
       const input = el('input', { type: 'range', min: String(min), max: String(max), step: String(step), value: String(s[key]) });
       input.oninput = () => { s[key] = Number(input.value); value.textContent = text(s[key]); changed(); };
@@ -141,12 +141,14 @@ export class Screens {
     quality.onchange = () => { this.wantedQuality = quality.value as Quality; };
     this.show('settings', el('h2', {}, 'Settings'),
       el('div.fields', {},
+        slider('Riding help', 'ridingHelp', 0, 1, 0.05, (v) => (v === 0 ? 'off' : percent(v))),
         slider('Volume', 'volume', 0, 1, 0.05, percent),
         el('label', {}, el('span', {}, 'Graphics'), quality, el('output', {}, note)),
         slider('Field of view', 'fieldOfView', 60, 110, 1, (v) => `${v}°`),
         slider('Camera shake', 'cameraShake', 0, 1, 0.05, percent),
         slider('Keep horizon level', 'horizonLock', 0, 1, 0.05, percent),
         tick('Motion blur', 'motionBlur'), tick('Show my best ride as a ghost', 'ghost'), tick('Miles per hour', 'miles')),
+      el('p', {}, 'Too hard? Turn riding help up. It follows the trail and slows down for corners. Off is for experts.'),
       el('p', {}, 'Feeling sick? Turn camera shake down and keep the horizon level.'),
       el('nav', {}, this.button('Back', () => this.back(), true)));
   }

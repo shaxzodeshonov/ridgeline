@@ -27,6 +27,10 @@ export const TRUNK_RADIUS = 0.17;
 /** Rocks reach this far from their middle at scale 1. */
 export const ROCK_RADIUS = 0.62;
 
+/** Smaller rocks than this are only for the eye. Solid ones leave room for a mistake. */
+const SOLID_ROCK = 0.45;
+const SOLID_GAP = 2.6;
+
 /** Share of the spots that hold a tree. */
 function treeShare(s: number, away: number, x: number, z: number): number {
   const clump = 0.5 + 0.9 * fbm(x / 34, z / 34, 2);
@@ -79,13 +83,13 @@ function build(): Scatter[] {
       const right = rng.next() < 0.5 ? -1 : 1;
       if (roll > rocky) continue;
       const scale = 0.25 + 1.5 * size ** 4 + 0.35 * size;
-      const d = right * (trailHalfWidth(s) + 0.75 + scale * ROCK_RADIUS + 16 * spread * spread);
+      const d = right * (trailHalfWidth(s) + (scale > SOLID_ROCK ? SOLID_GAP : 0.75) + scale * ROCK_RADIUS + 16 * spread * spread);
       const h = trailHeading(s);
       const x = trailX(s) + Math.cos(h) * d;
       const z = trailZ(s) - Math.sin(h) * d;
       const place = nearest(x, z, point);
       // A tight corner can fold the edge back over the trail.
-      if (Math.abs(place.away) < trailHalfWidth(place.s) + 0.5 + scale * ROCK_RADIUS) continue;
+      if (Math.abs(place.away) < trailHalfWidth(place.s) + (scale > SOLID_ROCK ? SOLID_GAP - 0.25 : 0.5) + scale * ROCK_RADIUS) continue;
       list.push({ kind: 'rock', variant, x, y: heightAt(x, z) - 0.12 * scale, z, scale, turn, s: place.s, away: Math.abs(place.away) });
     }
   }
@@ -115,7 +119,7 @@ export const scatter: readonly Scatter[] = build();
 const SOLID_REACH = 30;
 
 export function makeObstacles(): Obstacle[] {
-  return scatter.filter((o) => o.away < SOLID_REACH && (o.kind !== 'rock' || o.scale > 0.45)).map((o) => {
+  return scatter.filter((o) => o.away < SOLID_REACH && (o.kind !== 'rock' || o.scale > SOLID_ROCK)).map((o) => {
     const half = o.kind === 'rock' ? ROCK_RADIUS * o.scale * 0.8 : TRUNK_RADIUS * o.scale;
     return { x: o.x, z: o.z, halfX: half, halfY: o.kind === 'rock' ? half * 0.75 : 2, halfZ: half, heading: o.turn };
   });

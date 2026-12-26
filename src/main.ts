@@ -6,6 +6,7 @@ import { FixedLoop } from './core/loop.ts';
 import { RollingStats } from './core/stats.ts';
 import { TrailPilot } from './debug/autopilot.ts';
 import type { RidgelineHooks } from './debug/hooks.ts';
+import { RideHelp } from './game/rideHelp.ts';
 import { browserStore, QUALITIES, Saves, type Quality } from './game/saves.ts';
 import { Session } from './game/session.ts';
 import { el } from './ui/dom.ts';
@@ -216,17 +217,21 @@ async function start(): Promise<void> {
   const pilot = new TrailPilot();
   hooks.autopilot = perfMode;
   hooks.timeScale = 1;
-  let controls = createControls();
+  const help = new RideHelp();
+  /** What reaches the bike: the player's controls, changed by the riding help. */
+  const controls = createControls();
   const loop = new FixedLoop((dt) => {
-    controls = input.step(dt);
+    const pressed = input.step(dt);
     stage.weather.step(sim, dt);
-    if (hooks.autopilot) pilot.drive(sim, controls);
-    session?.before(controls);
+    if (hooks.autopilot) pilot.drive(sim, pressed);
+    session?.before(pressed);
+    Object.assign(controls, pressed);
+    if (!hooks.autopilot) help.step(sim, controls);
     if (controls.wipe) stage.visor.wipe();
     controls.steer *= stage.visor.steering;
     sim.step(controls, dt);
     stage.visor.step(sim.current, sim.surfaceName, sim.grounded, stage.weather.now, dt);
-    session?.after(controls, dt);
+    session?.after(pressed, dt);
     if (sim.jumped) {
       rider.snap();
       if (session) blink();
