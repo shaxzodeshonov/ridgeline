@@ -2,12 +2,13 @@ import {
   BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh,
   MeshStandardNodeMaterial, type Node, PlaneGeometry, Quaternion, TubeGeometry, CatmullRomCurve3, Vector3, type CanvasTexture,
 } from 'three/webgpu';
-import { attribute, float, normalViewGeometry, normalWorld, positionGeometry, positionLocal, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { attribute, cameraViewMatrix, float, int, normalViewGeometry, normalWorld, positionGeometry, positionLocal, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../core/rng.ts';
 import { fern, grassTuft, needleSpray, treeCards } from '../view/plantTextures.ts';
 import { heightAt, objects } from './mountain.ts';
 import { layered, noise2 } from './noise.ts';
+import { LAYERS, type GroundTextures } from '../view/groundTextures.ts';
 import { ROCK_VARIANTS, SPECIES, TREE_VARIANTS, type Rock, type Species, type Tree } from './objects.ts';
 import { along, LEAD_IN, lineHeading, lineX, lineZ, RUN_OUT, sectionAt, stretches, TRAIL_LENGTH } from './trail.ts';
 
@@ -100,8 +101,12 @@ function rockGeometry(variant: number, detail: number): BufferGeometry {
     const bump = 0.8 + 0.32 * noise2(v.x * 1.4 + variant * 9, v.y * 1.4 + v.z * 1.9, 90 + variant) + 0.12 * noise2(v.x * 4 + v.z * 3, v.y * 4 - v.z * 2, 95);
     p.setXYZ(i, v.x * bump, v.y * bump * 0.72, v.z * bump);
   }
-  g.computeVertexNormals();
-  return g;
+  g.deleteAttribute('normal');
+  g.deleteAttribute('uv');
+  // Shared corners give rounded, weathered rock instead of flat faces.
+  const smooth = mergeVertices(g);
+  smooth.computeVertexNormals();
+  return smooth;
 }
 
 function leafMaterial(map: CanvasTexture, sway: number, cut = 0.4, place: Node<'vec2'> = uv()): MeshStandardNodeMaterial {
@@ -131,10 +136,10 @@ export class Vegetation {
   private readonly small: SmallChunk[] = [];
   private readonly quality: PlantQuality;
 
-  constructor(quality: PlantQuality) {
+  constructor(quality: PlantQuality, textures: GroundTextures) {
     this.quality = quality;
     this.plantTrees();
-    this.placeRocks();
+    this.placeRocks(textures);
     this.coverGround();
     this.growRoots();
   }
@@ -205,12 +210,24 @@ export class Vegetation {
     }
   }
 
-  private placeRocks(): void {
+  private placeRocks(textures: GroundTextures): void {
     const material = new MeshStandardNodeMaterial({ roughness: 0.82 });
     const top = smoothstep(0.55, 0.9, normalWorld.y);
-    const grain = sin(positionWorld.x.mul(9).add(sin(positionWorld.y.mul(23)).mul(1.4))).mul(sin(positionWorld.z.mul(11).add(positionWorld.y.mul(17)))).mul(0.12).add(0.95);
-    material.colorNode = vec3(0.2, 0.185, 0.165).mul(grain).mul(float(1).sub(top.mul(0.25))).add(vec3(0.02, 0.03, 0.005).mul(top));
-    const shapes = Array.from({ length: ROCK_VARIANTS }, (_, v) => rockGeometry(v, 2));
+    // The scan is laid on from three sides, so it never smears.
+    const p = positionWorld.div(1.7);
+    const facing = normalWorld.abs().pow(4).toVar();
+    const share = facing.div(facing.x.add(facing.y).add(facing.z));
+    const layer = int(LAYERS.indexOf('rock'));
+    const on = (map: GroundTextures['color']): Node<'vec4'> =>
+      texture(map, p.zy).depth(layer).mul(share.x).add(texture(map, p.xz).depth(layer).mul(share.y)).add(texture(map, p.xy).depth(layer).mul(share.z));
+    const detail = on(textures.detail).toVar();
+    material.colorNode = on(textures.color).rgb.mul(1.35).mul(float(1).sub(top.mul(0.2))).add(vec3(0.012, 0.02, 0.003).mul(top));
+    material.roughnessNode = detail.z;
+    material.aoNode = detail.w;
+    const slope = detail.xy.mul(2).sub(1).mul(1.4);
+    const bump = vec3(slope.x.mul(share.y.add(share.z)), slope.y.mul(share.z.add(share.x)).negate(), slope.y.mul(share.y).add(slope.x.mul(share.x)));
+    material.normalNode = cameraViewMatrix.transformDirection(normalWorld.add(bump).normalize());
+    const shapes = Array.from({ length: ROCK_VARIANTS }, (_, v) => rockGeometry(v, 3));
     const m = new Matrix4(); const q = new Quaternion(); const Y = new Vector3(0, 1, 0);
     const groups = new Map<string, Rock[]>();
     for (const rock of objects.rocks) {

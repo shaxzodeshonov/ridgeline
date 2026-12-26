@@ -6,7 +6,7 @@ import type { RiderCamera } from '../view/camera.ts';
 import { mergeMeshes } from '../view/merge.ts';
 import { Cockpit } from '../view/cockpit.ts';
 import { createGroundMaterial, forcedWetness } from '../view/groundMaterial.ts';
-import { createGroundTextures } from '../view/groundTextures.ts';
+import { loadGroundTextures } from '../view/groundTextures.ts';
 import { Particles } from '../view/particles.ts';
 import type { Quality } from '../view/quality.ts';
 import { Lightning } from '../weather/lightning.ts';
@@ -43,15 +43,15 @@ export class MountainScene {
   static async create(renderer: WebGPURenderer, quality: Quality, progress: (share: number, what: string) => void): Promise<MountainScene> {
     const self = new MountainScene();
     const { scene } = self;
-    progress(0.1, 'Mixing dirt');
+    progress(0.1, 'Fetching dirt');
     await breathe();
-    const textures = createGroundTextures(quality.detailedGround ? 8 : 2);
+    const textures = await loadGroundTextures(quality.detailedGround ? 1024 : 512, quality.detailedGround ? 8 : 2);
     progress(0.35, 'Shaping the mountain');
     await breathe();
     scene.add(createTerrain(createGroundMaterial(textures, quality.detailedGround)));
     progress(0.6, 'Planting trees');
     await breathe();
-    self.vegetation = new Vegetation(quality.plants);
+    self.vegetation = new Vegetation(quality.plants, textures);
     scene.add(self.vegetation.group);
     progress(0.8, 'Hanging clouds');
     await breathe();

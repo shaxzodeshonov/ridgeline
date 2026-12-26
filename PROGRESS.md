@@ -14,7 +14,7 @@ Gates, for the owner to judge:
 
 Built:
 
-- **Look:** ground, plants, rocks, bike, gloves and sky, all made in code. Shadows, corner shading, glow,
+- **Look:** scanned ground and rock from Poly Haven (CC0). Plants, bike, gloves and sky are made in code. Shadows, corner shading, glow,
   grain, dust, mud and splashes.
 - **Trail:** 2.5 km in four sections, 10 checkpoints, six jumps, roots, bumps, puddles. Editor at `?editor`.
 - **Weather:** evening, side wind, fog, rain, night storm. Rain and mud land on the visor; F wipes it.
@@ -24,7 +24,7 @@ Built:
 
 ### Measured (in a cloud container without a graphics card)
 
-- On High, the busiest place has 221 draw calls (limit 300) and 1.25 M triangles (limit 2.5 M).
+- On High, the busiest place has 221 draw calls (limit 300) and 1.30 M triangles (limit 2.5 M).
 - The test rider finishes the trail in about 188 s without crashing.
 - Restart takes 0.5 s, plus nothing to load.
 - `npm run play` clicks through the whole game in a real browser.
@@ -45,6 +45,8 @@ Built:
 - **Changing the trail** makes old best times unfair: raise `TRACK_VERSION` in `src/game/saves.ts`.
 - **WebGPU pictures are blank in the cloud container**, also for the old test field, because its software
   graphics cannot show them. Use `npm run shot -- --webgl` there.
+- **Changing a ground texture:** edit the list in `tools/textures.sh` and run it (needs ImageMagick).
+- The cloud environment `ridgeline` allows Poly Haven, ambientCG and OpenGameArt.
 - `src/view/merge.ts` joins model parts. Without it the scene needs over 600 draw calls.
 
 ## Phase 2: Real sound (built 25 Dec 2026, gate open)
