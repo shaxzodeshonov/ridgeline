@@ -4,20 +4,18 @@ import {
   type DataArrayTexture, type Material, type Node, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  attribute, cameraPosition, float, Fn, int, mix, normalLocal, positionLocal, positionWorld, smoothstep, texture, transformNormalToView, uv, vec2, vec3, vec4, varying,
+  attribute, cameraPosition, float, int, mix, normalLocal, positionLocal, positionWorld, smoothstep, texture, transformNormalToView, uv, vec2, vec3, vec4, varying,
 } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { look } from '../view/look.ts';
+import type { QualityLevel } from '../view/quality.ts';
+import { still } from '../view/still.ts';
 import type { GroundWorkers } from './groundWorkers.ts';
 import { ROCK_RADIUS, scatter, type Scatter } from './scatter.ts';
 import { PATCH, SMALL_KINDS, type SmallData, type SmallKind } from './terrainTile.ts';
 import { deadShape, fernShape, firShape, grassShape, pineShape, stoneShape, twigShape } from './treeShapes.ts';
 
-/** Full trees up to here, simple ones up to the next, flat pictures beyond. */
-const NEAR = 34;
-const MIDDLE = 95;
-const FAR = 520;
 const ROCKS_SEEN = 170;
 /** Trees are sorted again after moving this far. */
 const STEP = 5;
@@ -52,6 +50,7 @@ export class Vegetation {
   private readonly cards: Batch;
   private readonly cardCells: InstancedBufferAttribute;
   private readonly small: SmallThings;
+  private readonly level: QualityLevel;
   private lastX = Infinity;
   private lastZ = Infinity;
   private readonly matrix = new Matrix4();
@@ -60,7 +59,7 @@ export class Vegetation {
   private readonly size = new Vector3();
   private readonly up = new Vector3(0, 1, 0);
 
-  static async create(renderer: WebGPURenderer, workers: GroundWorkers, colors: DataArrayTexture): Promise<Vegetation> {
+  static async create(renderer: WebGPURenderer, workers: GroundWorkers, colors: DataArrayTexture, level: QualityLevel): Promise<Vegetation> {
     const base = `${import.meta.env.BASE_URL}assets/`;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const [picture, rocks] = await Promise.all([
@@ -73,12 +72,13 @@ export class Vegetation {
     const stones: Mesh<BufferGeometry, MeshStandardNodeMaterial>[] = [];
     rocks.scene.updateMatrixWorld(true);
     rocks.scene.traverse((o) => { if ((o as Mesh).isMesh) stones.push(o as Mesh<BufferGeometry, MeshStandardNodeMaterial>); });
-    const v = new Vegetation(workers, picture, stones, colors);
-    await v.drawCards(renderer, picture);
+    const v = new Vegetation(workers, picture, stones, colors, level);
+    v.drawCards(renderer, picture);
     return v;
   }
 
-  private constructor(workers: GroundWorkers, picture: Texture, stones: Mesh<BufferGeometry, MeshStandardNodeMaterial>[], colors: DataArrayTexture) {
+  private constructor(workers: GroundWorkers, picture: Texture, stones: Mesh<BufferGeometry, MeshStandardNodeMaterial>[], colors: DataArrayTexture, level: QualityLevel) {
+    this.level = level;
     const leaves = new MeshStandardNodeMaterial({ side: DoubleSide, metalness: 0, roughness: 0.85 });
     const sampled = texture(picture, uv());
     // Every tree has its own shade of green, taken from where it stands.
@@ -91,7 +91,7 @@ export class Vegetation {
     leaves.alphaTest = 0.35;
     leaves.normalNode = transformNormalToView(normalLocal).normalize();
     leaves.emissiveNode = through(needle, 0.16).mul(isBark.oneMinus());
-    leaves.positionNode = positionLocal.add(sway(attribute<'vec3'>('position', 'vec3').y.mul(0.12).pow(2), 0.012));
+    leaves.positionNode = still(() => positionLocal.add(sway(attribute<'vec3'>('position', 'vec3').y.mul(0.12).pow(2), 0.012)));
     this.leaves = leaves;
 
     const shapes = { fir: firShape, pine: pineShape, dead: deadShape };
@@ -113,6 +113,7 @@ export class Vegetation {
       const material = new MeshStandardNodeMaterial({ map: from.map, normalMap: from.normalMap, roughnessMap: from.roughnessMap, metalness: 0 });
       material.colorNode = texture(from.map!, uv()).rgb.mul(vec3(0.95, 0.9, 0.85)).mul(look.wetness.mul(-0.45).add(1));
       material.roughnessNode = texture(from.roughnessMap!, uv()).g.mul(look.wetness.mul(-0.6).add(1));
+      material.positionNode = still(() => positionLocal);
       this.rocks.push(this.batch(g, material, 260, true));
     }
 
@@ -124,13 +125,14 @@ export class Vegetation {
     card.colorNode = flat.rgb.div(flat.a.max(0.2)).mul(0.62).mul(mix(vec3(0.62, 0.78, 0.62), vec3(1.05, 1, 0.72), shade)).mul(look.wetness.mul(-0.35).add(1));
     card.opacityNode = flat.a;
     card.alphaTest = 0.3;
+    card.positionNode = still(() => positionLocal);
     card.normalNode = transformNormalToView(normalLocal).normalize();
     this.cards = this.batch(cardShape(), card, scatter.length, false);
     this.cardCells = new InstancedBufferAttribute(new Float32Array(scatter.length), 1);
     this.cardCells.setUsage(DynamicDrawUsage);
     this.cards.mesh.geometry.setAttribute('cell', this.cardCells);
 
-    this.small = new SmallThings(workers, picture, colors);
+    this.small = new SmallThings(workers, picture, colors, level.plants);
     this.group.add(this.small.group);
   }
 
@@ -150,7 +152,7 @@ export class Vegetation {
   }
 
   /** Photographs every full tree once, for the flat trees far away. */
-  private async drawCards(renderer: WebGPURenderer, picture: Texture): Promise<void> {
+  private drawCards(renderer: WebGPURenderer, picture: Texture): void {
     const scene = new Scene();
     const plain = new MeshBasicNodeMaterial({ side: DoubleSide });
     const sampled = texture(picture, uv());
@@ -172,7 +174,7 @@ export class Vegetation {
     const alpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.sheet);
-    await renderer.renderAsync(scene, camera);
+    renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.setClearColor(color, alpha);
     plain.dispose();
@@ -192,6 +194,11 @@ export class Vegetation {
     this.lastX = Infinity;
   }
 
+  /** Sorts the trees again at the next update, wherever the camera is. */
+  refresh(): void {
+    this.lastX = Infinity;
+  }
+
   update(x: number, z: number): void {
     this.small.update(x, z);
     if (Math.hypot(x - this.lastX, z - this.lastZ) < STEP) return;
@@ -201,6 +208,7 @@ export class Vegetation {
     for (const b of this.middle.values()) b.count = 0;
     for (const b of this.rocks) b.count = 0;
     this.cards.count = 0;
+    const { treesNear, treesMiddle, treesFar } = this.level;
     for (let i = 0; i < scatter.length; i++) {
       const o = scatter[i]!;
       const dx = o.x - x;
@@ -208,9 +216,9 @@ export class Vegetation {
       const away = Math.sqrt(dx * dx + dz * dz);
       if (o.kind === 'rock') {
         if (away < ROCKS_SEEN * Math.min(1, 0.3 + o.scale)) this.put(this.rocks[o.variant % this.rocks.length]!, o, 1);
-      } else if (away < NEAR) this.put(this.near.get(KEYS[o.kind][o.variant]!)!, o, 1);
-      else if (away < MIDDLE) this.put(this.middle.get(KEYS[o.kind][o.variant]!)!, o, 1);
-      else if (away < FAR) {
+      } else if (away < treesNear) this.put(this.near.get(KEYS[o.kind][o.variant]!)!, o, 1);
+      else if (away < treesMiddle) this.put(this.middle.get(KEYS[o.kind][o.variant]!)!, o, 1);
+      else if (away < treesFar) {
         if (this.put(this.cards, o, 1)) this.cardCells.array[this.cards.count - 1] = TREE_KINDS.indexOf(o.kind) * VARIANTS + o.variant;
       }
     }
@@ -291,13 +299,16 @@ class SmallThings {
   private readonly shapes: Record<SmallKind, BufferGeometry>;
   private readonly materials: Record<SmallKind, MeshStandardNodeMaterial>;
   private readonly workers: GroundWorkers;
+  /** How many of the plants are drawn, 0 to 1. */
+  private readonly share: number;
   private stamp = 0;
   private lastX = Infinity;
   private lastZ = Infinity;
   private changed = false;
 
-  constructor(workers: GroundWorkers, picture: Texture, colors: DataArrayTexture) {
+  constructor(workers: GroundWorkers, picture: Texture, colors: DataArrayTexture, share: number) {
     this.workers = workers;
+    this.share = share;
     this.shapes = { grass: grassShape(), fern: fernShape(), stone: stoneShape(), twig: twigShape() };
     this.materials = {
       grass: this.material('grass', () => {
@@ -322,7 +333,7 @@ class SmallThings {
       const s = turned.x.sin();
       return vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
     };
-    m.positionNode = Fn(() => {
+    m.positionNode = still(() => {
       const shape = attribute<'vec3'>('position', 'vec3');
       const away = spot.xz.sub(cameraPosition.xz).length();
       // Shrinks into the ground with distance instead of popping away.
@@ -336,7 +347,7 @@ class SmallThings {
         place.addAssign(vec3(push.x, 0, push.y));
       }
       return place;
-    })();
+    });
     const normal = spin(attribute<'vec3'>('normal', 'vec3'));
     m.normalNode = transformNormalToView(soft ? normal.add(vec3(0, 0.6, 0)) : normal).normalize();
     const paint = color().mul(varying(turned.y.mul(0.55).add(0.72))).mul(look.wetness.mul(-0.4).add(1));
@@ -409,16 +420,18 @@ class SmallThings {
       const spot = g.getAttribute('spot') as InstancedBufferAttribute;
       const turned = g.getAttribute('turned') as InstancedBufferAttribute;
       const from = data[kind];
-      const count = Math.min(from.length / 8, SMALL[kind].most);
+      const count = Math.floor(Math.min(from.length / 8, SMALL[kind].most) * this.share);
       let [low, high] = [Infinity, -Infinity];
       for (let i = 0; i < count; i++) {
+        // Skips evenly, so fewer plants do not leave empty corners.
+        const j = Math.floor(i / this.share) * 8;
         for (let c = 0; c < 4; c++) {
-          spot.array[i * 4 + c] = from[i * 8 + c]!;
-          turned.array[i * 4 + c] = from[i * 8 + 4 + c]!;
+          spot.array[i * 4 + c] = from[j + c]!;
+          turned.array[i * 4 + c] = from[j + 4 + c]!;
         }
         // The second number becomes a plain 0 to 1.
-        low = Math.min(low, from[i * 8 + 1]!);
-        high = Math.max(high, from[i * 8 + 1]!);
+        low = Math.min(low, from[j + 1]!);
+        high = Math.max(high, from[j + 1]!);
       }
       g.instanceCount = count;
       spot.needsUpdate = true;

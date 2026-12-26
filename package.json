@@ -14,6 +14,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "shot": "node tools/shot.ts",
     "perf": "node tools/perf.ts",
+    "play": "node tools/play.ts",
     "sounds": "node tools/makeSounds.ts",
     "assets:get": "node tools/getAssets.ts",
     "assets": "node tools/makeAssets.ts"

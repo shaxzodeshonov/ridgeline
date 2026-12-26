@@ -57,13 +57,13 @@ export class RiderCamera {
   private readonly turn = new Quaternion();
   private readonly offset = new Vector3();
 
-  /** Call after a restart, so the view does not swing across the field. */
   /** The same start every time, for screenshots. */
   reset(): void {
     this.time = 0;
     this.fresh = true;
   }
 
+  /** Call after a restart, so the view does not swing across the field. */
   snap(): void {
     this.fresh = true;
   }

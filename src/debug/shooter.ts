@@ -36,8 +36,7 @@ export function createShooter(renderer: WebGPURenderer, stage: Stage, rider: Rid
     const controls = createControls();
     const pilot = createShotPilot();
     sim.goTo(shot.checkpoint ?? 0);
-    stage.weather.reset();
-    stage.particles.clear();
+    stage.reset();
     rider.reset();
     look.time.value = 0;
     for (let i = 0, after = 0; after <= (shot.steps ?? 0); i++) {
@@ -46,9 +45,13 @@ export function createShooter(renderer: WebGPURenderer, stage: Stage, rider: Rid
       pilot.drive(sim, controls);
       if (pilot.at.s >= shot.until) after++;
       shot.drive?.(i, controls, sim);
+      if (shot.wipe && after === 1) stage.visor.wipe();
       sim.step(controls, PHYSICS_DT);
+      stage.visor.step(sim.current, sim.surfaceName, sim.grounded, stage.weather.now, PHYSICS_DT);
       rider.update(sim.current, sim.crashed, PHYSICS_DT);
-      stage.particles.update(sim.current, sim.surfaceName, sim.grounded, stage.weather.now.wetness, PHYSICS_DT);
+      // Rain and dust follow the wind of this moment, not of the last picture.
+      stage.weather.apply(stage.sky, stage.headlight);
+      stage.follow(sim.current, sim.surfaceName, sim.grounded, PHYSICS_DT);
     }
     cockpit.reset(sim.current);
     cockpit.update(sim.current, 0);

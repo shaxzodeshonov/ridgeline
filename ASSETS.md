@@ -4,7 +4,7 @@ Add a row on the day an asset is added. The credits screen must match this list.
 
 | File | What it is | Author | Source link | License | Added |
 |---|---|---|---|---|---|
-| `public/assets/audio/*` | All sounds | Made by `tools/makeSounds.ts` in this repo | none | Own work | 26 Dec 2026 |
+| `public/assets/audio/*` | All sounds | Ridgeline (made by `tools/makeSounds.ts`) | none | Own work | 26 Dec 2026 |
 | `public/assets/textures/packed-*.jpg` | Packed trail, from "Rocky Trail 02" | Amal Kumar | https://polyhaven.com/a/rocky_trail_02 | CC0 | 26 Dec 2026 |
 | `public/assets/textures/loose-*.jpg` | Loose dirt, from "Brown Mud Dry" | Rob Tuytel | https://polyhaven.com/a/brown_mud_dry | CC0 | 26 Dec 2026 |
 | `public/assets/textures/mud-*.jpg` | Mud, from "Brown Mud 02" | Rob Tuytel | https://polyhaven.com/a/brown_mud_02 | CC0 | 26 Dec 2026 |

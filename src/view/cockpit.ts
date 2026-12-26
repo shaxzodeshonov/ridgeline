@@ -369,6 +369,7 @@ export class Cockpit {
     this.clutch = 0;
     this.spin = 0;
     this.lastGear = state.gear;
+    this.mud.value = 0.12;
   }
 
   update(state: BikeState, seconds: number): void {
@@ -398,6 +399,14 @@ export class Cockpit {
       mesh.quaternion.setFromUnitVectors(this.down, this.along.divideScalar(length));
       mesh.scale.set(1, length, 1);
     }
+  }
+
+  /** The lamp, and mud that builds up on the bike. */
+  setWeather(lamp: number, surface: string, speed: number, rain: number, seconds: number): void {
+    this.light.value = lamp;
+    const target = surface === 'mud' || surface === 'puddle' ? 0.85 : 0.25;
+    if (this.mud.value < target) this.mud.value += (target - this.mud.value) * Math.min(1, seconds * speed * 0.006);
+    this.mud.value = Math.max(0.1, this.mud.value - rain * seconds * 0.004);
   }
 
   /** How far the front brake lever is pulled, 0 to 1. */

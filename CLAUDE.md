@@ -2,7 +2,7 @@
 First-person browser dirt bike game. Full plan: ROADMAP.md. Read the current phase before coding.
 
 ## Commands
-npm run dev | npm test | npm run typecheck | npm run shot | npm run perf | npm run build
+npm run dev | npm test | npm run typecheck | npm run shot | npm run perf | npm run play | npm run build
 
 ## Rules
 - Work only on the current phase. Do not add features from later phases.

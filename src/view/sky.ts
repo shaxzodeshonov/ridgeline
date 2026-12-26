@@ -8,13 +8,13 @@ import {
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { look } from './look.ts';
+import type { QualityLevel } from './quality.ts';
 
 /** Where the sun sits in the photographed sky, as a share of its width. */
 const PHOTO_SUN = 0.6045;
 /** Where we want it: ahead and to the left, so the ridge is lit from the side. */
 const SUN_HEADING = 0.72;
 const SUN_HEIGHT = 0.24;
-const SHADOW_REACH = 130;
 
 /** Turns the photo, so its sun stands where our light comes from. */
 function turnSky(sky: DataTexture): void {
@@ -39,13 +39,13 @@ export class Sky {
   readonly shadows: CSMShadowNode;
   private readonly dome: Mesh;
 
-  static async load(scene: Scene): Promise<Sky> {
+  static async load(scene: Scene, level: QualityLevel): Promise<Sky> {
     const sky = await new HDRLoader().loadAsync(`${import.meta.env.BASE_URL}assets/textures/sky.hdr`);
     turnSky(sky);
-    return new Sky(scene, sky);
+    return new Sky(scene, sky, level);
   }
 
-  private constructor(scene: Scene, sky: DataTexture) {
+  private constructor(scene: Scene, sky: DataTexture, level: QualityLevel) {
     sky.mapping = EquirectangularReflectionMapping;
     sky.wrapS = RepeatWrapping;
     sky.needsUpdate = true;
@@ -85,17 +85,17 @@ export class Sky {
     const towards = positionWorld.sub(cameraPosition).normalize().dot(look.sunDirection).max(0);
     scene.fogNode = fog(fogColorTowards(towards), float(1).sub(depth.mul(look.fogDensity).pow(1.35).negate().exp()));
 
-    // ---- sun with shadows in 3 steps
+    // ---- sun with shadows in steps: sharp near the bike, softer far away
     const { sun } = this;
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(level.shadowSize, level.shadowSize);
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 420;
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.03;
     this.shadows = new CSMShadowNode(sun, {
-      cascades: 3, maxFar: SHADOW_REACH, lightMargin: 120, mode: 'custom',
-      customSplitsCallback: (_count: number, _near: number, _far: number, target: number[]) => { target.push(0.06, 0.28, 1); },
+      cascades: level.shadowSteps.length, maxFar: level.shadowReach, lightMargin: 120, mode: 'custom',
+      customSplitsCallback: (_count: number, _near: number, _far: number, target: number[]) => { target.push(...level.shadowSteps); },
     });
     this.shadows.fade = true;
     (sun.shadow as unknown as { shadowNode: CSMShadowNode }).shadowNode = this.shadows;

@@ -23,6 +23,7 @@ const pureFiles = [
   ...readdirSync(join(src, 'bike'), { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.ts')).map((name) => join(src, 'bike', name)),
   ...['height.ts', 'trail.ts', 'surfaces.ts', 'testField.ts', 'mountain.ts', 'scatter.ts', 'course.ts'].map((name) => join(src, 'world', name)),
+  join(src, 'weather/weather.ts'), join(src, 'weather/visor.ts'),
   join(src, 'debug/autopilot.ts'),
   join(src, 'core/loop.ts'),
 ].filter((file) => existsSync(file));

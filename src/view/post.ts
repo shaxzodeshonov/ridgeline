@@ -7,14 +7,17 @@ import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { config } from '../core/config.ts';
 import { look } from './look.ts';
+import type { VisorView } from './visorView.ts';
 
-export interface PostOptions { ambientOcclusion: boolean; bloom: boolean; motionBlur: boolean }
+export interface PostOptions { ambientOcclusion: boolean; bloom: boolean; visor: VisorView }
 
 /** Everything between the drawn scene and the screen. */
 export class Post {
   readonly scenePass: ReturnType<typeof pass>;
   private readonly pipeline: RenderPipeline;
   private readonly smoothing: ReturnType<typeof traa>;
+  /** The player can switch it off. */
+  motionBlur = true;
   private readonly blur = uniform(0);
   private readonly bloomStrength = uniform(0);
   private readonly contrast = uniform(1);
@@ -46,17 +49,18 @@ export class Post {
     }
     this.smoothing = traa(convertToTexture(lit), depth, speed, camera);
     let image: ReturnType<typeof vec4> = this.smoothing as unknown as ReturnType<typeof vec4>;
-    if (options.motionBlur) {
-      // The ready-made blur in this three.js version brightens the picture, so this is our own.
-      const sharp = convertToTexture(image);
-      const step = speed.xy.mul(this.blur).mul(vec2(0.5, -0.5)).div(5);
-      const smear = Fn(() => {
-        const sum = vec4(0).toVar();
-        for (let i = 0; i < 6; i++) sum.addAssign(sharp.sample(screenUV.add(step.mul(i - 2.5))));
-        return sum.div(6);
-      });
-      image = smear() as unknown as ReturnType<typeof vec4>;
-    }
+    // The ready-made blur in this three.js version brightens the picture, so this is our own.
+    // Water drops on the visor bend the same samples, which saves a whole pass.
+    const sharp = convertToTexture(image);
+    const step = speed.xy.clamp(-0.25, 0.25).mul(this.blur).mul(vec2(0.5, -0.5)).div(5);
+    const taps = 6;
+    const seen = Fn(() => {
+      const at = screenUV.add(options.visor.bend()).toVar();
+      const sum = vec3(0).toVar();
+      for (let i = 0; i < taps; i++) sum.addAssign(sharp.sample(at.add(step.mul(i - (taps - 1) / 2))).rgb);
+      return vec4(options.visor.cover(sum.div(taps)), 1);
+    });
+    image = seen() as unknown as ReturnType<typeof vec4>;
     if (options.bloom) image = image.add(bloom(image, 1, 0.5, 0.9).mul(this.bloomStrength)) as unknown as ReturnType<typeof vec4>;
 
     const finish = Fn(() => {
@@ -86,7 +90,7 @@ export class Post {
   /** `frameSeconds` keeps the blur the same length on fast and slow screens. */
   render(frameSeconds: number): void {
     const p = config.picture;
-    this.blur.value = frameSeconds > 0 ? p.motionBlur * Math.min(2, (1 / 60) / Math.max(frameSeconds, 1 / 240)) : 0;
+    this.blur.value = this.motionBlur && frameSeconds > 0 ? p.motionBlur * Math.min(2, (1 / 60) / Math.max(frameSeconds, 1 / 240)) : 0;
     this.bloomStrength.value = p.bloom;
     this.grain.value = p.grain;
     this.contrast.value = p.contrast;

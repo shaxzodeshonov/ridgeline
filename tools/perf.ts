@@ -2,6 +2,8 @@
  * npm run perf                  10 seconds at 1920x1080 in a real Chrome window
  * npm run perf -- --seconds 20 --webgl
  * npm run perf -- --from 6       starts at checkpoint 6
+ * npm run perf -- --quality low  also medium; the budget belongs to high
+ * npm run perf -- --off shadows  what a part costs: shadows, ao, bloom, plants or trees
  * Leave the window alone while it runs. Compares against the budget in ROADMAP.md.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -10,7 +12,7 @@ import type {} from '../src/debug/hooks.ts';
 import { launchChrome, openGame, serveBuild, VIEWPORT } from './shared.ts';
 
 const { values } = parseArgs({
-  options: { seconds: { type: 'string', default: '10' }, webgl: { type: 'boolean', default: false }, from: { type: 'string', default: '0' } },
+  options: { seconds: { type: 'string', default: '10' }, webgl: { type: 'boolean', default: false }, from: { type: 'string', default: '0' }, quality: { type: 'string', default: 'high' }, off: { type: 'string', default: '' } },
 });
 const seconds = Number(values.seconds);
 if (!(seconds > 0 && seconds <= 240)) throw new Error('--seconds must be from 1 to 240.');
@@ -19,7 +21,7 @@ const server = await serveBuild('perf');
 const browser = await launchChrome(false);
 try {
   const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
-  await openGame(page, `${server.url}?perf&from=${encodeURIComponent(values.from!)}${values.webgl ? '&webgl' : ''}`);
+  await openGame(page, `${server.url}?perf&from=${encodeURIComponent(values.from!)}&quality=${values.quality}&off=${values.off}${values.webgl ? '&webgl' : ''}`);
   // Let shader compilation and page loading settle before measuring.
   await page.waitForTimeout(2000);
   const result = await page.evaluate(async (duration) => {
@@ -56,11 +58,11 @@ try {
     ['draw calls', String(result.drawCalls), result.drawCalls <= 300],
     ['triangles', String(result.triangles), result.triangles <= 2_500_000],
   ];
-  console.log(`graphics: ${result.graphics}`);
+  console.log(`graphics: ${result.graphics}, quality ${values.quality}, from checkpoint ${values.from}${values.webgl ? ', WebGL 2' : ''}${values.off ? `, without ${values.off}` : ''}`);
   for (const [name, value, ok] of checks) console.log(`${ok ? 'ok  ' : 'OVER'} ${name.padEnd(17)} ${value}`);
   console.log(`     frame median     ${ms(result.frame?.median)}, p99 ${ms(result.frame?.p99)}`);
-  console.log(`     CPU work p95     ${ms(result.cpu?.p95)}`);
-  console.log(`     GPU work p95     ${result.gpu?.samples ? ms(result.gpu.p95) : 'not available'}`);
+  console.log(`     CPU work p95     ${ms(result.cpu?.p95)}, median ${ms(result.cpu?.median)}`);
+  console.log(`     GPU work p95     ${result.gpu?.samples ? `${ms(result.gpu.p95)}, median ${ms(result.gpu.median)}` : 'not available'}`);
   console.log(`     dropped time     ${result.droppedSeconds.toFixed(3)} s`);
 
   for (const f of result.freezes) console.log(`     FREEZE           ${ms(f.ms)}, ${f.atSeconds.toFixed(1)} s into the run`);

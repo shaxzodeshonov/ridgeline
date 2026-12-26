@@ -1,13 +1,14 @@
 import {
   DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardNodeMaterial, NormalBlending, PlaneGeometry,
 } from 'three/webgpu';
-import { attribute, cameraWorldMatrix, Fn, mix, positionLocal, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraWorldMatrix, float, mix, positionLocal, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { BikeState } from '../bike/physics.ts';
 import { config } from '../core/config.ts';
 import { Rng } from '../core/rng.ts';
 import { clamp } from '../core/vec.ts';
 import type { SurfaceName } from '../world/surfaces.ts';
 import { look } from './look.ts';
+import { still } from './still.ts';
 
 const MOST = 900;
 /** Kinds: lumps fly and fall, dust hangs and grows, drops are thin and wet. */
@@ -66,19 +67,19 @@ export class Particles {
     const place = attribute<'vec4'>('place', 'vec4');
     const paint = attribute<'vec4'>('paint', 'vec4');
     // Turned towards the camera.
-    m.positionNode = Fn(() => {
+    m.positionNode = still(() => {
       const right = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz;
       const up = cameraWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz;
       return place.xyz.add(right.mul(positionLocal.x).add(up.mul(positionLocal.y)).mul(place.w));
-    })();
+    });
     const tint = varying(paint);
     const r = uv().sub(0.5).length().mul(2);
     // Alpha above 1 means a hard lump, below 1 soft dust.
-    const hard = tint.a.step(1).oneMinus();
+    const hard = tint.a.step(1);
     const ragged = uv().mul(vec2(9, 7)).sin().dot(vec2(0.11, 0.13));
     const soft = r.oneMinus().clamp(0, 1).pow(1.6);
     m.colorNode = vec4(tint.rgb.mul(look.wetness.mul(-0.3).add(1)), 1);
-    m.opacityNode = mix(soft.mul(tint.a), r.add(ragged).step(0.8), hard);
+    m.opacityNode = mix(soft.mul(tint.a), float(0.8).step(r.add(ragged)), hard);
     m.normalNode = vec3(0, 0.6, 0.8).normalize();
     this.mesh = new Mesh(g, m);
     this.mesh.frustumCulled = false;

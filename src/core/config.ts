@@ -185,6 +185,19 @@ export const config = {
     /** Share of the normal amount of flying dirt and dust. */
     particles: 1,
   },
+  visor: {
+    /** Mud splats per second at 12 m/s on mud. */
+    splatsPerSecond: 5,
+    wipeSeconds: 0.42,
+    /** Share of the dirt that a wipe leaves behind. */
+    smear: 0.06,
+    /** Share of the steering lost while one hand wipes. */
+    wipeSteerLoss: 0.45,
+    /** Seconds of rain until the visor is full of drops. */
+    wetSeconds: 3,
+    /** Share of the dirt that heavy rain washes off each second. */
+    washPerSecond: 0.012,
+  },
   weather: {
     /** Share of the grip that soaked ground loses. */
     wetGripLoss: 0.12,
@@ -196,7 +209,7 @@ export const config = {
     fog: 1,
     lightningSeconds: 7,
     /** Candela. */
-    headlight: 900,
+    headlight: 330,
   },
   sound: {
     /** Everything together, then each group. */
@@ -354,6 +367,14 @@ export const configRanges: {
     contrast: [0.8, 1.8, 0.02],
     saturation: [0, 2, 0.05],
     particles: [0, 2, 0.1],
+  },
+  visor: {
+    splatsPerSecond: [0, 30, 0.5],
+    wipeSeconds: [0.1, 1.5, 0.02],
+    smear: [0, 0.6, 0.01],
+    wipeSteerLoss: [0, 1, 0.05],
+    wetSeconds: [0.5, 15, 0.5],
+    washPerSecond: [0, 0.1, 0.002],
   },
   weather: {
     wetGripLoss: [0, 0.5, 0.01],

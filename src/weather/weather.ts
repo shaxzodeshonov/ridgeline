@@ -44,10 +44,10 @@ export const PRESETS: readonly Weather[] = [
   },
   // Mud valley: heavy rain under a grey sky.
   {
-    sun: 0.7, sunR: 0.75, sunG: 0.8, sunB: 0.9, skyR: 0.3, skyG: 0.33, skyB: 0.38,
+    sun: 0.2, sunR: 0.75, sunG: 0.8, sunB: 0.9, skyR: 0.3, skyG: 0.33, skyB: 0.38,
     cloud: 1, cloudR: 0.25, cloudG: 0.28, cloudB: 0.32,
     fog: 0.0085, fogR: 0.2, fogG: 0.225, fogB: 0.255, glowR: 0.23, glowG: 0.25, glowB: 0.28,
-    fill: 0.25, exposure: 1.35, rain: 1, wetness: 1, storm: 0.45, lightning: 0.15, forest: 0.25, headlight: 0.35, wind: 4, gusts: 0.8,
+    fill: 0.55, exposure: 1.4, rain: 1, wetness: 1, storm: 0.45, lightning: 0.15, forest: 0.25, headlight: 0.35, wind: 4, gusts: 0.8,
   },
   // Night descent: storm, wet rock, and only the headlight and the lightning.
   {
@@ -74,7 +74,8 @@ export function weatherAt(s: number, out: Weather, forced = -1): Weather {
     const t = smooth((s - at + over / 2) / over);
     if (t <= 0) break;
     const next = PRESETS[i + 1]!;
-    for (const key of KEYS) out[key] += (next[key] - out[key]) * t;
+    if (t >= 1) Object.assign(out, next);
+    else for (const key of KEYS) out[key] += (next[key] - out[key]) * t;
   }
   return out;
 }

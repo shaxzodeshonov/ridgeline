@@ -12,8 +12,8 @@ export class WeatherSystem {
   readonly now = createWeather();
   /** Debug: -1 follows the trail, 0 to 3 forces one section's weather. */
   forced = -1;
-  /** Called when lightning strikes, with its distance in metres. */
-  onLightning: ((distance: number) => void) | null = null;
+  /** Called when lightning strikes, with its distance in metres and its direction. */
+  onLightning: ((distance: number, angle: number) => void) | null = null;
   s = 0;
   private readonly point = createTrailPoint();
   private rng = new Rng(77);
@@ -55,7 +55,8 @@ export class WeatherSystem {
     const distance = this.rng.range(250, 2200);
     this.flashAge = 0;
     this.flashPower = Math.min(1, 1.15 - distance / 2600);
-    this.onLightning?.(distance);
+    // Somewhere ahead, so the rider sees it.
+    this.onLightning?.(distance, trailHeading(this.s) + this.rng.range(-0.8, 0.8));
   }
 
   /** Brightness of the current bolt: two quick flickers and a fade. */
@@ -88,5 +89,8 @@ export class WeatherSystem {
     look.wind.value.set(Math.cos(h) * wind, -Math.sin(h) * wind);
     sky.fill.intensity = w.fill;
     headlight.intensity = w.headlight * config.weather.headlight;
+    look.lampPower.value = w.headlight;
+    headlight.getWorldPosition(look.lampPosition.value);
+    headlight.target.getWorldPosition(look.lampDirection.value).sub(look.lampPosition.value).normalize();
   }
 }

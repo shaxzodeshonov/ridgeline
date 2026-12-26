@@ -14,6 +14,8 @@ export interface Shot {
   /** Physics steps to run after that. */
   steps?: number;
   drive?: (step: number, controls: Controls, sim: BikeSim) => void;
+  /** Starts wiping the visor when it gets there. */
+  wipe?: boolean;
   /** Looks from here instead of from the rider's eyes: position, then the point to look at. */
   from?: readonly [number, number, number, number, number, number];
 }
@@ -36,6 +38,7 @@ export const shots: Readonly<Record<string, Shot>> = {
   'forest-ride': { checkpoint: 3, until: 860 },
   'forest-roots': { checkpoint: 4, until: 1090 },
   'mud-ride': { checkpoint: 5, until: 1420 },
+  'mud-wipe': { checkpoint: 5, until: 1420, steps: 26, wipe: true },
   'mud-puddles': { checkpoint: 6, until: 1650 },
   'night-ride': { checkpoint: 8, until: 2120 },
   'night-end': { checkpoint: 9, until: 2380 },

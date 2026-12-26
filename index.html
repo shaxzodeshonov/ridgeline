@@ -3,10 +3,28 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Ride a dirt bike 2.5 km down one mountain while the weather gets worse. Runs in the browser." />
+    <meta name="theme-color" content="#14171a" />
     <link rel="icon" href="data:," />
     <title>Ridgeline</title>
+    <style>
+      body { background: #14171a; margin: 0; }
+      .loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: start; gap: 18px; background: #14171a; color: #f2f4f5; font: 16px/1.5 system-ui, sans-serif; z-index: 20; transition: opacity 0.4s; }
+      .loading b { font: italic 900 clamp(44px, 8vw, 92px)/0.9 system-ui, sans-serif; letter-spacing: -0.03em; text-transform: uppercase; }
+      .loading progress { width: min(420px, 80vw); height: 6px; appearance: none; border: 0; background: #2c3237; }
+      .loading progress::-webkit-progress-bar { background: #2c3237; }
+      .loading progress::-webkit-progress-value { background: #ff7a2b; transition: width 0.2s; }
+      .loading progress::-moz-progress-bar { background: #ff7a2b; }
+      .loading.gone { opacity: 0; pointer-events: none; }
+    </style>
   </head>
   <body>
+    <div class="loading" id="loading">
+      <b>Ridgeline</b>
+      <progress max="1" value="0.03" aria-label="Loading"></progress>
+      <span role="status">Loading the mountain</span>
+    </div>
+    <noscript>Ridgeline is a game and needs JavaScript.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

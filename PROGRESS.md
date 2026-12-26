@@ -1,5 +1,90 @@
 # Progress
 
+Phases 4 to 7 were built in one go on 26 Dec 2026, because the owner asked for all phases. Open boxes below need a person.
+
+## Play-test list for the owner
+
+1. Ride the whole trail once with sound on. Can you see each corner before you reach it?
+2. Close your eyes on the ridge: can you hear throttle, gears, wheelspin and surface?
+3. In the mud valley: is wiping (F) a real decision, or only annoying? Is there too much mud?
+4. At night: fast enough to be exciting, bright enough to be fair?
+5. Does the side wind on the ridge feel like wind, or like a mistake?
+6. Give it to someone who has never seen it and say nothing. Do they finish, or crash and restart?
+7. Try a real gamepad, and one ride on battery or on the Intel chip.
+8. Open it in Firefox and, if you can, Safari.
+
+## Phase 7: Polish (built 26 Dec 2026)
+
+Gate:
+
+- [x] Works in Chrome and Edge
+- [ ] Works in Firefox and Safari (not installed here, not tested)
+- [x] Meets all budgets in section 5 on the RTX 3050
+
+Built: Low, Medium and High, a 3-second test on the first visit, dynamic resolution from 60 to 100%, loading screen,
+messages for old browsers and driver resets, a finish picture with the time, credits read from ASSETS.md.
+
+Top 5 costs, High at 1920x1080 in the forest, by switching parts off (`npm run perf -- --off trees`). Graphics chip,
+median of a 6.6 ms frame:
+
+| Part | Cost |
+|---|---|
+| Ground, sky, bike, smoothing, blur and visor together | about 3.8 ms |
+| Trees | 1.2 ms |
+| Ambient occlusion | 0.75 ms |
+| Sun shadows | 0.65 ms, and 1.7 ms of processor time |
+| Grass, ferns, stones | 0.15 ms |
+
+Everything is inside the budget, so none of these was cut. The one real problem was a stop of 0.1 to 0.25 s in the mud
+and at night: the mud splats were drawn on the graphics chip. They are now drawn by the processor and the stop is gone.
+
+- **Analytics are not connected.** `src/game/analytics.ts` is called at start, crash, finish and restart but sends
+  nothing. Connecting a service is the owner's decision.
+- Download: 26 MB in total.
+- WebGL 2 (`?webgl`) looks the same and runs at about 70 fps on the RTX 3050.
+
+## Phase 6: Game loop (built 26 Dec 2026)
+
+Gate:
+
+- [ ] Someone who has never seen it finishes, or crashes and restarts, without help
+
+Built: menu, 3-2-1, speed, gear and time, ten splits, crash and return to the last checkpoint, restart, results, ghost
+of the best ride, settings, hints that disappear once used, credits. All menus work with mouse, keyboard and gamepad.
+
+- **`npm run play`** plays the whole game with real key presses and checks every step. Pictures: `shots/play-*.png`.
+- Restart takes about 0.7 s, back on the bike after a crash 1.2 s.
+- A checkpoint that was not ridden through gives no split. The game then says how to go back.
+- The sliders and numbers moved to **`?debug`**. The normal address shows the game as players see it.
+
+## Phase 5: Extreme conditions (built 26 Dec 2026)
+
+Gate:
+
+- [ ] Each section makes you ride differently (owner decides)
+
+| Condition | What it changes for the rider |
+|---|---|
+| Side wind on the ridge | Pushes the bike off its line; the rider has to lean against it |
+| Wet ground | 12% less grip |
+| Mud and puddles | Cover the visor. Wiping clears it, but takes almost half of the steering for 0.4 s |
+| Rain and fog | Drops bend the view, fog hides far corners |
+| Night | Only the headlight and lightning show the trail |
+
+- With `?debug`: 1 to 9 and 0 jump to a place, T forces any weather.
+- A test rides the whole trail in full weather and must finish with at most one crash.
+
+## Phase 4: Full track (built 26 Dec 2026)
+
+Gate:
+
+- [ ] You finish it, and corners are readable before you reach them (owner decides)
+- [x] Full run without loading pauses: 195 s in one go, 120.0 Hz, frame p95 14.0 ms, nothing dropped, no frame over 50 ms
+
+- **Skipped:** the roadmap wanted the owner to approve the layout in grey before the visuals. That did not happen. If the
+  layout is wrong, change it with `?editor`: move the sliders, "Try it", then copy the text into `PIECES` in `trail.ts`.
+  Everything else follows the line of the trail by itself.
+- 2.5 km, 201 m down, a checkpoint every 250 m. The test rider needs about 3:15.
 
 ## Phase 3: Final look (built 26 Dec 2026, waiting for the owner's judgement)
 
@@ -18,6 +103,9 @@ trail at once, not only the first 300 m.
 - **Shadows need `renderer.shadowMap.enabled`.** Without it nothing warns you.
 - **`npm run shot`** takes all pictures in two pages, in opposite order, and they must match. Add `-- --look` for one
   quick pass without the comparison.
+- **Things that place themselves in a shader need `still()`** (`src/view/still.ts`), or motion blur smears them.
+  `npm run shot` has no motion blur; look at the pictures of `npm run play` too.
+- **`a.step(b)` in TSL means "a is at least b"**, the other way round from `step(a, b)`.
 - **`Stage.prepare`** draws one of everything while loading. Without it the first new tree froze the game for seconds.
 - Shots, tests and perf must not run at the same time.
 
@@ -110,3 +198,5 @@ Gate:
   test field, whose layout is fixed. It matters again when Phase 2 grows a world.
 - `?webgl`: forces the WebGL 2 fallback.
 - `?perf`: no panels, extra timing. Used by `npm run perf`.
+- `?debug`: free riding with sliders and numbers. `?editor`: the same with the trail editor.
+- `?quality=low`, `medium` or `high`: picks the graphics without the menu.

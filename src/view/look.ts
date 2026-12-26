@@ -28,4 +28,8 @@ export const look = {
   /** Light from a lightning bolt, 0 to 1. */
   flash: uniform(0),
   exposure: uniform(1),
+  /** The headlight: where it is, where it points, 0 to 1. */
+  lampPosition: uniform(new Vector3()),
+  lampDirection: uniform(new Vector3(0, 0, -1)),
+  lampPower: uniform(0),
 };

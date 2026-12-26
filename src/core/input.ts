@@ -103,6 +103,14 @@ export class Input {
     this.held.clear();
   }
 
+  /** Forgets everything pressed so far, when a menu opens or closes. */
+  reset(): void {
+    this.releaseAll();
+    this.keySteer = 0;
+    this.yUsed = true;
+    for (const key of Object.keys(this.pending) as PressAction[]) this.pending[key] = false;
+  }
+
   /** Call once per frame with navigator.getGamepads(). */
   pollGamepads(pads: readonly (PadLike | null)[]): void {
     let pad: PadLike | null = null;
@@ -186,12 +194,12 @@ export class Input {
   }
 }
 
-/** Connects an Input to the page. */
-export function attachKeyboard(input: Input, target: Window): void {
+/** Connects an Input to the page. While `active` says no, keys belong to the menus. */
+export function attachKeyboard(input: Input, target: Window, active: () => boolean = () => true): void {
   target.addEventListener('keydown', (event) => {
     // Leave browser shortcuts (Ctrl+R) and typing in the debug panel alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.target instanceof HTMLInputElement) return;
+    if (event.target instanceof HTMLInputElement || !active()) return;
     if (input.keyDown(event.code)) event.preventDefault();
   });
   target.addEventListener('keyup', (event) => input.keyUp(event.code));

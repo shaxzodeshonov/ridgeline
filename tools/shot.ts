@@ -14,7 +14,7 @@ import { launchChrome, openGame, serveBuild, VIEWPORT } from './shared.ts';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { seed: { type: 'string', default: '1' }, webgl: { type: 'boolean', default: false }, look: { type: 'boolean', default: false } },
+  options: { seed: { type: 'string', default: '1' }, webgl: { type: 'boolean', default: false }, look: { type: 'boolean', default: false }, quality: { type: 'string', default: 'high' } },
 });
 const names = positionals.length > 0 ? positionals : Object.keys(shots);
 
@@ -26,7 +26,7 @@ async function captureAll(browser: Browser, url: string, order: readonly string[
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   const images = new Map<string, Buffer>();
   try {
-    await openGame(page, `${url}?shot=${encodeURIComponent(order[0]!)}&seed=${values.seed}${values.webgl ? '&webgl' : ''}`);
+    await openGame(page, `${url}?shot=${encodeURIComponent(order[0]!)}&seed=${values.seed}&quality=${values.quality}${values.webgl ? '&webgl' : ''}`);
     for (const [i, name] of order.entries()) {
       if (i > 0) await page.evaluate((n) => window.ridgeline.shoot!(n), name);
       images.set(name, await page.screenshot());
@@ -71,7 +71,7 @@ const server = await serveBuild('shot');
 const browser = await launchChrome(true);
 try {
   mkdirSync('shots', { recursive: true });
-  const fileOf = (name: string): string => `shots/${name}-seed${values.seed}${values.webgl ? '-webgl' : ''}.png`;
+  const fileOf = (name: string): string => `shots/${name}-seed${values.seed}${values.quality === 'high' ? '' : `-${values.quality}`}${values.webgl ? '-webgl' : ''}.png`;
   // The second page goes backwards, which also proves that no picture depends on the one before it.
   const [first, second] = await Promise.all([
     captureAll(browser, server.url, names),
