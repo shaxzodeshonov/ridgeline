@@ -24,7 +24,8 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
 export class Ui {
   screen: Screen = null;
   private readonly actions: UiActions;
-  private readonly root = make('div', 'ui');
+  readonly root = make('div', 'ui');
+  private readonly touch: boolean;
   private readonly panels = {} as Record<Exclude<Screen, null>, HTMLElement>;
   private readonly hud = make('div', 'hud');
   private readonly speed = make('span', 'speed', '0');
@@ -42,7 +43,9 @@ export class Ui {
   private lastTime = '';
   private settings: Settings;
 
-  constructor(settings: Settings, actions: UiActions) {
+  constructor(settings: Settings, actions: UiActions, touch: boolean) {
+    this.touch = touch;
+    this.root.classList.toggle('touch', touch);
     this.actions = actions;
     this.settings = settings;
     this.build();
@@ -73,6 +76,7 @@ export class Ui {
     this.hud.hidden = true;
     this.count.setAttribute('aria-live', 'polite');
     this.root.append(this.hud, this.count, this.hint);
+    if (this.touch) this.root.append(make('div', 'turn', 'Turn your phone sideways to ride'));
 
     const loading = this.panel('loading', 'Loading');
     const track = make('div', 'track');
@@ -102,7 +106,7 @@ export class Ui {
     const after = make('nav');
     results.append(after);
     this.button(after, 'Ride again', this.actions.restart, true);
-    this.button(after, 'Save picture', this.actions.share);
+    this.button(after, this.touch ? 'Share picture' : 'Save picture', this.actions.share);
     this.button(after, 'Main menu', this.actions.menu);
 
     const creditsPanel = this.panel('credits', 'Credits');
@@ -118,10 +122,14 @@ export class Ui {
 
   private controlsTable(): HTMLElement {
     const t = make('table', 'controls');
-    t.append(...[
+    const touch = [
+      ['Steer', 'Left thumb, left and right'], ['Lean', 'Left thumb, up and down'], ['Ride', 'Gas'], ['Slow down', 'Brake'], ['Swing the rear out', 'Slide'],
+      ['Clean the visor', 'Wipe'],
+    ];
+    t.append(...(this.touch ? touch : [
       ['Throttle', 'W', 'Right trigger'], ['Front brake', 'S', 'Left trigger'], ['Rear brake', 'Space', 'A'], ['Steer', 'A / D', 'Left stick'],
       ['Lean forward / back', '↑ / ↓', 'Left stick'], ['Wipe visor', 'F', 'X'], ['Last checkpoint', 'C', 'Y'], ['Restart run', 'R', 'Hold Y'], ['Pause', 'Esc', 'Menu'],
-    ].map((row) => { const tr = make('tr'); tr.append(...row.map((c, i) => make(i ? 'td' : 'th', '', c))); return tr; }));
+    ]).map((row) => { const tr = make('tr'); tr.append(...row.map((c, i) => make(i ? 'td' : 'th', '', c))); return tr; }));
     return t;
   }
 

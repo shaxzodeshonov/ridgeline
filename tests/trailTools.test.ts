@@ -32,7 +32,7 @@ describe('first-run hints', () => {
     const hints = new Hints(false);
     const state = createBikeState();
     const c = createControls();
-    const show = (seconds: number): string | null => hints.update(state, c, false, 0, false, seconds);
+    const show = (seconds: number): string | null => hints.update(state, c, false, 0, 'keys', seconds);
     expect(show(0.1)).toMatch(/W/);
     state.speed = 8;
     expect(show(0.1)).toMatch(/A and D/);
@@ -43,8 +43,9 @@ describe('first-run hints', () => {
     c.lean = -1;
     expect(show(1)).toBeNull();
     expect(hints.finished).toBe(true);
-    expect(hints.update(state, c, false, 0.5, false, 0.1)).toMatch(/wipe/);
-    expect(hints.update(state, c, true, 0, true, 0.1)).toMatch(/^Y/);
+    expect(hints.update(state, c, false, 0.5, 'keys', 0.1)).toMatch(/wipe/);
+    expect(hints.update(state, c, true, 0, 'pad', 0.1)).toMatch(/^Y/);
+    expect(hints.update(state, c, true, 0, 'touch', 0.1)).toMatch(/Checkpoint/);
   });
 });
 

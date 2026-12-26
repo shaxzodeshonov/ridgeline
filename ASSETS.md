@@ -12,6 +12,7 @@ Add a row on the day an asset is added. The credits screen must match this list.
 | `textures/ground-*.jpg`, part 3 | Brown Mud 03, packed by `tools/textures.sh` | Rob Tuytel (Poly Haven) | https://polyhaven.com/a/brown_mud_03 | CC0 | 26 Dec 2026 |
 | `textures/ground-*.jpg`, part 4 | Rock Face 03, packed by `tools/textures.sh` | Dario Barresi, Rico Cilliers (Poly Haven) | https://polyhaven.com/a/rock_face_03 | CC0 | 26 Dec 2026 |
 | `textures/ground-*.jpg`, part 5 | Forest Ground 01, packed by `tools/textures.sh` | Rob Tuytel (Poly Haven) | https://polyhaven.com/a/forrest_ground_01 | CC0 | 26 Dec 2026 |
+| `icon-*.png` | Home screen icon, drawn with ImageMagick | Ridgeline project | none, made here | Own work | 26 Dec 2026 |
 
 ## Credits screen
 

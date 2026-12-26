@@ -16,6 +16,14 @@ export const config = {
     triggerDeadzone: 0.04,
     /** Holding Y this long restarts the run; a shorter press goes to the checkpoint. */
     holdToRestartMs: 500,
+    /** Phones: how far the thumb moves for full steering, in screen points. */
+    touchRadius: 58,
+    /** Phones: up and down on the stick is ignored until this far, so steering alone never leans. */
+    touchLeanDeadzone: 0.45,
+    /** Phones: above 1, small thumb moves steer more gently. */
+    touchSteerCurve: 1.4,
+    /** Phones: how hard the Brake button pulls the front brake. The rear brake gets all of it. */
+    touchFrontBrake: 0.7,
   },
   /** For the player's comfort, not for tuning the bike. */
   comfort: {
@@ -222,6 +230,10 @@ export const configRanges: {
     stickDeadzone: [0, 0.4, 0.01],
     triggerDeadzone: [0, 0.3, 0.01],
     holdToRestartMs: [200, 1500, 50],
+    touchRadius: [30, 120, 2],
+    touchLeanDeadzone: [0, 0.9, 0.05],
+    touchSteerCurve: [1, 3, 0.1],
+    touchFrontBrake: [0, 1, 0.05],
   },
   comfort: {
     cameraShake: [0, 1, 0.05],

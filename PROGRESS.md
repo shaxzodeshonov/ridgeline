@@ -1,5 +1,21 @@
 # Progress
 
+## Phone version (built 26 Dec 2026, gate open)
+
+Added early, at the owner's request.
+
+- [ ] On a real phone: the whole trail can be ridden, and it stays smooth
+
+Built: thumb stick (steer and lean), Gas, Brake, Slide, Wipe, Checkpoint and Pause buttons, gear buttons when
+automatic gears are off, landscape layout, phone hints, sharing through the phone's own menu, home screen icon.
+Code: `src/ui/touch.ts`. Tuning: `config.input.touch*`.
+
+- `npm run play:phone` rides with two imitated thumbs. **No real phone has been tried yet.**
+- Phones skip the 3-second test and start on a lighter Low (`phoneQuality` in `src/view/quality.ts`). About 165 draw
+  calls and 1.09 M triangles at the start. If a phone is slow, thin out the ribbon and land in `src/world/terrain.ts` first.
+- Android goes full screen when you tap Ride. An iPhone only does so from the home screen: Share, Add to Home Screen.
+- `?touch` shows the phone controls on a computer.
+
 ## Phases 3 to 7: the mountain and the whole game (first full version, 25 Dec 2026, all gates open)
 
 The owner asked for all remaining phases in one go, so no gate has been judged yet.

@@ -9,11 +9,12 @@ import { RollingStats } from '../core/stats.ts';
 import { TrailPilot } from '../debug/trailPilot.ts';
 import { trailShots } from '../debug/trailShots.ts';
 import { shareImage } from '../ui/shareImage.ts';
+import { goFullScreen, isTouchDevice, TouchPad } from '../ui/touch.ts';
 import { Ui } from '../ui/ui.ts';
 import { RiderCamera } from '../view/camera.ts';
 import { GhostBike } from '../view/ghostBike.ts';
 import { Post } from '../view/post.ts';
-import { PRESETS, QUALITY, type Preset } from '../view/quality.ts';
+import { phoneQuality, PRESETS, QUALITY, type Preset } from '../view/quality.ts';
 import { pickPreset, ResolutionControl } from '../view/resolution.ts';
 import { forced } from '../weather/weather.ts';
 import { mountainWorld } from '../world/mountain.ts';
@@ -49,25 +50,26 @@ export async function startGame(params: URLSearchParams): Promise<void> {
   const tool = shot !== undefined || perf;
   const debug = params.has('debug');
   const custom = params.has('custom');
+  const phone = !tool && isTouchDevice();
   const saves = openSaves();
   let settings = saves.settings();
   // Tools measure the game as it ships, not with this player's settings.
   if (!tool) applySettings(settings);
 
   const asked = params.get('quality') as Preset;
-  const chosen = PRESETS.includes(asked) ? asked : tool ? 'high' : settings.quality !== 'auto' ? settings.quality : saves.picked();
+  const chosen = PRESETS.includes(asked) ? asked : tool ? 'high' : settings.quality !== 'auto' ? settings.quality : phone ? 'low' : saves.picked();
   const preset: Preset = chosen ?? 'medium';
-  const quality = QUALITY[preset];
+  const quality = phone && preset === 'low' ? phoneQuality(QUALITY.low) : QUALITY[preset];
 
   const ui = tool ? null : new Ui(settings, {
-    start: () => { void sound.start(); track('start', { quality: preset }); restart(true); },
+    start: () => { if (phone) goFullScreen(); void sound.start(); track('start', { quality: preset }); restart(true); },
     resume: () => resume(),
     restart: () => { track('restart', { place: Math.round(scene.s) }); restart(true); },
     menu: () => openMenu(),
     settings: (next) => changeSettings(next),
-    share: () => void shareImage(finishPicture, run.time, run.crashes),
+    share: () => void shareImage(finishPicture, run.time, run.crashes, phone),
     tick: () => { if (sound.mixer.running) sound.mixer.play('tick', 'ui', 0.5); },
-  });
+  }, phone);
   if (!tool) startAnalytics();
   ui?.open('loading');
   ui?.progress(0.03, 'Starting graphics');
@@ -117,6 +119,10 @@ export async function startGame(params: URLSearchParams): Promise<void> {
   addEventListener('resize', resize);
   const input = new Input();
   attachKeyboard(input, window);
+  const pad = phone && ui ? new TouchPad(ui.root, input, () => pause()) : null;
+  // Without this an iPhone on silent plays nothing at all.
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = 'playback';
   const sound = new GameSound();
   sound.mixer.volume = settings.volume;
   if (!perf) void sound.mixer.preload();
@@ -214,6 +220,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
     ui?.open(null);
   }
   function resume(): void {
+    if (phone) goFullScreen();
     void sound.start();
     setMode('riding');
     ui?.open(null);
@@ -230,7 +237,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
     ui?.open('menu');
   }
   function changeSettings(next: Settings): void {
-    const reload = next.quality !== settings.quality && (next.quality === 'auto' ? saves.picked() ?? 'medium' : next.quality) !== preset;
+    const reload = next.quality !== settings.quality && (next.quality === 'auto' ? (phone ? 'low' : saves.picked() ?? 'medium') : next.quality) !== preset;
     settings = next;
     saves.saveSettings(next);
     applySettings(next);
@@ -317,7 +324,10 @@ export async function startGame(params: URLSearchParams): Promise<void> {
     // Skips the frame of the press itself, so A in the menu does not also brake.
     if (mode === 'riding' && !press) input.pollGamepads(gamepads);
 
-    const moving = mode === 'riding' || pilot !== null && (mode === 'testing' || perf);
+    // Held upright, a phone has no room to ride, so everything waits.
+    const upright = phone && innerHeight > innerWidth;
+    pad?.show(mode === 'riding' && !upright && !input.padConnected, settings.automaticGears);
+    const moving = mode === 'riding' && !upright || pilot !== null && (mode === 'testing' || perf);
     if (moving) {
       const physicsBegan = performance.now();
       if (loop.advance(elapsed / 1000) > 0) physicsMs.push(performance.now() - physicsBegan);
@@ -336,7 +346,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
     air.gust = Math.abs(w.wind);
     air.rain = w.rain;
     air.forest = Math.max(0, 1 - Math.abs(scene.s - 900) / 420) * (1 - w.rain);
-    sound.update(view, sim, air, mode !== 'riding', seconds);
+    sound.update(view, sim, air, mode !== 'riding' || upright, seconds);
     if (scene.lightning.struck > 0 && mode === 'riding') sound.ambience.thunder(scene.lightning.struck);
 
     if (ui && mode === 'riding') {
@@ -349,7 +359,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
       }
       ui.update(view.speed, view.gear, run.time);
       if (run.phase === 'riding') {
-        ui.showHint(hints.update(view, input.controls, sim.crashed, scene.visor.model.mud, input.padConnected, seconds));
+        ui.showHint(hints.update(view, input.controls, sim.crashed, scene.visor.model.mud, input.padConnected ? 'pad' : phone ? 'touch' : 'keys', seconds));
         if (hints.finished) { hints.finished = false; saves.saveHintsSeen(); }
       }
     } else ui?.showHint(null);

@@ -17,6 +17,9 @@ export interface Quality {
   /** Most pixels per screen pixel. */
   sharpness: number;
 }
+/** Low, made lighter still. Phones have small screens, so the missing grass and pixels show less. */
+export const phoneQuality = (q: Quality): Quality => ({ ...q, plants: { ...q.plants, grass: 0.22, middle: 50 }, rain: 600, sharpness: 0.75 });
+
 export const QUALITY: Record<Preset, Quality> = {
   low: { shadows: 'off', plants: { grass: 0.35, near: 0, middle: 70, treeShadows: false }, rain: 900, detailedGround: false, occlusion: false, bloom: false, temporal: false, sharpness: 0.8 },
   medium: { shadows: 'one', plants: { grass: 0.7, near: 45, middle: 110, treeShadows: true }, rain: 1800, detailedGround: true, occlusion: false, bloom: true, temporal: false, sharpness: 1 },

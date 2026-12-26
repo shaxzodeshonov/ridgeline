@@ -55,7 +55,7 @@ function stronger(a: number, b: number): number {
 }
 
 /**
- * Merges keyboard and gamepad. Ramps and hold timers advance in `step`, on physics
+ * Merges keyboard, gamepad and on-screen controls. Ramps and hold timers advance in `step`, on physics
  * time, so the same presses give the same result at any frame rate.
  */
 export class Input {
@@ -69,6 +69,12 @@ export class Input {
   };
   private keySteer = 0;
 
+  private touchSteer = 0;
+  private touchLean = 0;
+  private touchThrottle = 0;
+  private touchFrontBrake = 0;
+  private touchRearBrake = 0;
+
   private padThrottle = 0;
   private padFrontBrake = 0;
   private padRearBrake = 0;
@@ -80,6 +86,26 @@ export class Input {
   private padY = false;
   private yHeldSeconds = 0;
   private yUsed = false;
+
+  /** A tap on an on-screen button. */
+  press(action: PressAction): void {
+    this.pending[action] = true;
+  }
+
+  /** The thumb stick, -1 to 1 each way. Up is positive. */
+  touchStick(x: number, y: number): void {
+    const { stickDeadzone, touchSteerCurve, touchLeanDeadzone } = config.input;
+    const steer = applyDeadzone(x, stickDeadzone);
+    this.touchSteer = Math.sign(steer) * Math.abs(steer) ** touchSteerCurve;
+    this.touchLean = applyDeadzone(y, touchLeanDeadzone);
+  }
+
+  /** Slide is the rear brake alone. */
+  touchPedals(gas: boolean, brake: boolean, slide: boolean): void {
+    this.touchThrottle = gas ? 1 : 0;
+    this.touchFrontBrake = brake ? config.input.touchFrontBrake : 0;
+    this.touchRearBrake = brake || slide ? 1 : 0;
+  }
 
   /** Returns true when the game uses this key. */
   keyDown(code: string): boolean {
@@ -110,6 +136,8 @@ export class Input {
   /** Call when the window loses focus, or keys stay stuck down. */
   releaseAll(): void {
     this.held.clear();
+    this.touchStick(0, 0);
+    this.touchPedals(false, false, false);
   }
 
   /** Call once per frame with navigator.getGamepads(). */
@@ -172,13 +200,13 @@ export class Input {
       }
     }
 
-    controls.throttle = Math.max(held.has('KeyW') ? 1 : 0, this.padThrottle);
-    controls.frontBrake = Math.max(held.has('KeyS') ? 1 : 0, this.padFrontBrake);
-    controls.rearBrake = Math.max(held.has('Space') ? 1 : 0, this.padRearBrake);
-    controls.steer = stronger(this.keySteer, this.padSteer);
+    controls.throttle = Math.max(held.has('KeyW') ? 1 : 0, this.padThrottle, this.touchThrottle);
+    controls.frontBrake = Math.max(held.has('KeyS') ? 1 : 0, this.padFrontBrake, this.touchFrontBrake);
+    controls.rearBrake = Math.max(held.has('Space') ? 1 : 0, this.padRearBrake, this.touchRearBrake);
+    controls.steer = stronger(stronger(this.keySteer, this.padSteer), this.touchSteer);
     controls.lean = stronger(
       (held.has('ArrowUp') ? 1 : 0) - (held.has('ArrowDown') ? 1 : 0),
-      this.padLean,
+      stronger(this.padLean, this.touchLean),
     );
 
     controls.wipe = pending.wipe;

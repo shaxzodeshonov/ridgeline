@@ -28,7 +28,7 @@ First-person 3D dirt bike game in the browser. Working name: **Ridgeline** (chan
 
 **Core loop:** ride, crash or finish, see time and split times, restart in under 1 second.
 
-**Not in version 1:** multiplayer, AI riders, bike shop, story, accounts, phone version, open world. If a task drifts into these, stop.
+**Not in version 1:** multiplayer, AI riders, bike shop, story, accounts, open world. (A phone version was added on 26 Dec 2026, at the owner's request.) If a task drifts into these, stop.
 
 **Done means:**
 
@@ -391,7 +391,7 @@ Phases 1 to 3 decide whether the game is good. Spend most of your time there.
 
 ### Later, only if people keep playing
 
-Online leaderboard, phone version, second mountain (snow and ice), more bikes, desktop app wrapper.
+Online leaderboard, second mountain (snow and ice), more bikes, desktop app wrapper.
 
 ---
 

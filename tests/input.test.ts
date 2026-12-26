@@ -122,3 +122,31 @@ describe('gamepad', () => {
     expect([c.throttle, c.steer, c.checkpoint]).toEqual([0, 0, false]);
   });
 });
+
+describe('on-screen controls', () => {
+  it('steers gently near the centre and never leans by accident', () => {
+    const input = new Input();
+    input.touchStick(0.5, 0.3);
+    const c = input.step(1 / 120);
+    expect(c.steer).toBeGreaterThan(0.1);
+    expect(c.steer).toBeLessThan(0.45);
+    expect(c.lean).toBe(0);
+    input.touchStick(-1, -1);
+    input.step(1 / 120);
+    expect(c.steer).toBeCloseTo(-1);
+    expect(c.lean).toBeCloseTo(-1);
+  });
+  it('maps the pedals, and lets go of everything when a menu opens', () => {
+    const input = new Input();
+    input.touchPedals(true, true, false);
+    input.press('wipe');
+    const c = input.step(1 / 120);
+    expect([c.throttle, c.rearBrake, c.wipe]).toEqual([1, 1, true]);
+    expect(c.frontBrake).toBeGreaterThan(0.4);
+    input.touchPedals(false, false, true);
+    input.step(1 / 120);
+    expect([c.throttle, c.frontBrake, c.rearBrake, c.wipe]).toEqual([0, 0, 1, false]);
+    input.clear();
+    expect(input.step(1 / 120).rearBrake).toBe(0);
+  });
+});

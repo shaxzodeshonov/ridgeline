@@ -2,7 +2,7 @@ import { clock } from '../game/run.ts';
 import { lineX, lineZ, SAMPLES } from '../world/trail.ts';
 
 /** A picture with your time and the shape of the trail, ready to post. */
-export async function shareImage(picture: HTMLCanvasElement | null, time: number, crashes: number): Promise<void> {
+export async function shareImage(picture: HTMLCanvasElement | null, time: number, crashes: number, phone: boolean): Promise<void> {
   const [w, h] = [1200, 630];
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
@@ -32,9 +32,16 @@ export async function shareImage(picture: HTMLCanvasElement | null, time: number
   g.fillText(`2.5 km down the mountain, ${crashes === 0 ? 'no crashes' : crashes === 1 ? '1 crash' : `${crashes} crashes`}`, 70, 335);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) return;
+  const name = `ridgeline-${clock(time).replace(/[:.]/g, '-')}.png`;
+  const file = new File([blob], name, { type: 'image/png' });
+  if (phone && navigator.canShare?.({ files: [file] })) {
+    // Closing the share sheet counts as an error there, but not here.
+    await navigator.share({ files: [file] }).catch(() => undefined);
+    return;
+  }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `ridgeline-${clock(time).replace(/[:.]/g, '-')}.png`;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
