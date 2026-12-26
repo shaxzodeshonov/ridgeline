@@ -39,7 +39,7 @@ class Spring {
 
 /** The rider's eyes. */
 export class RiderCamera {
-  readonly camera = new PerspectiveCamera(60, REFERENCE_ASPECT, 0.05, 600);
+  readonly camera = new PerspectiveCamera(60, REFERENCE_ASPECT, 0.08, 3000);
   private readonly roll = new Spring();
   private readonly pitch = new Spring();
   private readonly look = new Spring();
@@ -58,6 +58,12 @@ export class RiderCamera {
   private readonly offset = new Vector3();
 
   /** Call after a restart, so the view does not swing across the field. */
+  /** The same start every time, for screenshots. */
+  reset(): void {
+    this.time = 0;
+    this.fresh = true;
+  }
+
   snap(): void {
     this.fresh = true;
   }

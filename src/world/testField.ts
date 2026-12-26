@@ -35,4 +35,4 @@ function makeObstacles(): Obstacle[] {
   return list;
 }
 
-export const fieldWorld: BikeWorld = { heightAt, surfaceAt, obstacles: makeObstacles(), checkpoints, limit: FIELD_LIMIT };
+export const fieldWorld: BikeWorld = { heightAt, surfaceAt, obstacles: makeObstacles(), checkpoints, isInside: (x, z) => Math.max(Math.abs(x), Math.abs(z)) <= FIELD_LIMIT };

@@ -10,6 +10,8 @@ export interface RidgelineHooks {
   /** Frames over 50 ms, recorded only with ?perf. `at` is page time in ms. */
   freezes: { at: number; ms: number }[];
   sound?: GameSound;
+  /** With ?shot only: sets up one screenshot and resolves when it is on the canvas. */
+  shoot?: (name: string) => Promise<void>;
   loop?: FixedLoop;
   frameMs?: RollingStats;
   physicsMs?: RollingStats;

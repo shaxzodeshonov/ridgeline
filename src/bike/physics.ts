@@ -25,6 +25,11 @@ const SLOW = 2.5;
 const MAX_SUSPENSION_SPEED = 14;
 /** Shorter hops than this never count as a landing that can crash. */
 const MIN_AIR_SECONDS = 0.3;
+/** Obstacles within this distance are solid. Checked again after moving a little. */
+const OBSTACLE_REACH = 32;
+const OBSTACLE_STEP = 8;
+/** Solid shapes, moved from obstacle to obstacle. Rapier gets slow with thousands of them. */
+const SOLID_COUNT = 128;
 const GROUND_STIFFNESS = 60000;
 const GROUND_DAMPING = 2000;
 
@@ -49,8 +54,8 @@ export interface BikeWorld {
   surfaceAt: (x: number, z: number, out: SurfaceSample) => void;
   obstacles: readonly Obstacle[];
   checkpoints: readonly Checkpoint[];
-  /** Further out than this puts the bike back at its checkpoint. */
-  limit: number;
+  /** Outside puts the bike back at its checkpoint. */
+  isInside: (x: number, z: number) => boolean;
 }
 
 /** Everything the camera, sound and overlay need. Only numbers, so it can be blended. */
@@ -140,11 +145,17 @@ export class BikeSim {
   /** True while at least one wheel carries weight. */
   grounded = true;
   readonly engine = new Engine();
+  /** Set by the weather: share of the normal grip, and wind in m/s. */
+  readonly conditions = { grip: 1, windX: 0, windZ: 0 };
 
   private readonly place: BikeWorld;
   private readonly world: RAPIER.World;
   private readonly body: RAPIER.RigidBody;
   private readonly colliders: RAPIER.Collider[] = [];
+  /** Shared by the obstacles near the bike. */
+  private readonly solids: RAPIER.Collider[] = [];
+  private solidX = Infinity;
+  private solidZ = Infinity;
   private readonly events = new RAPIER.EventQueue(true);
   private readonly front = new Wheel();
   private readonly rear = new Wheel();
@@ -183,13 +194,8 @@ export class BikeSim {
     this.addShape(RAPIER.ColliderDesc.cuboid(0.13, 0.32, 0.98).setTranslation(0, -0.05, 0));
     this.addShape(RAPIER.ColliderDesc.cuboid(0.4, 0.06, 0.1).setTranslation(0, 0.45, -0.5));
     this.addShape(RAPIER.ColliderDesc.capsule(0.25, 0.2).setTranslation(0, 0.45, 0.05));
-    for (const o of place.obstacles) {
-      this.world.createCollider(
-        RAPIER.ColliderDesc.cuboid(o.halfX, o.halfY, o.halfZ)
-          .setTranslation(o.x, place.heightAt(o.x, o.z) + o.halfY, o.z)
-          .setRotation({ x: 0, y: Math.sin(o.heading / 2), z: 0, w: Math.cos(o.heading / 2) })
-          .setFriction(0.3).setRestitution(0.1),
-      );
+    for (let i = 0; i < Math.min(SOLID_COUNT, place.obstacles.length); i++) {
+      this.solids.push(this.world.createCollider(RAPIER.ColliderDesc.cuboid(1, 1, 1).setFriction(0.3).setRestitution(0.1).setEnabled(false)));
     }
     this.goTo(0);
   }
@@ -197,6 +203,39 @@ export class BikeSim {
   private addShape(shape: RAPIER.ColliderDesc): void {
     shape.setDensity(0).setFriction(0.3).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
     this.colliders.push(this.world.createCollider(shape, this.body));
+  }
+
+  /** Pushes the bike along with the wind. The lean it causes is in targetLean. */
+  private feelWind(): void {
+    const { windX, windZ } = this.conditions;
+    const push = Math.hypot(windX, windZ) * config.weather.windForce;
+    this.force.x += windX * push;
+    this.force.z += windZ * push;
+  }
+
+  /** Gives the obstacles near the bike a solid shape as it moves along. */
+  private updateObstacles(): void {
+    const { p, solids } = this;
+    if (Math.hypot(p.x - this.solidX, p.z - this.solidZ) < OBSTACLE_STEP) return;
+    this.solidX = p.x;
+    this.solidZ = p.z;
+    const { obstacles, heightAt } = this.place;
+    const { a, turn } = this;
+    let used = 0;
+    for (let i = 0; i < obstacles.length && used < solids.length; i++) {
+      const o = obstacles[i]!;
+      const dx = o.x - p.x;
+      const dz = o.z - p.z;
+      if (dx * dx + dz * dz > OBSTACLE_REACH * OBSTACLE_REACH) continue;
+      const solid = solids[used++]!;
+      solid.setHalfExtents(set(a, o.halfX, o.halfY, o.halfZ));
+      solid.setTranslation(set(a, o.x, heightAt(o.x, o.z) + o.halfY, o.z));
+      turn.y = Math.sin(o.heading / 2);
+      turn.w = Math.cos(o.heading / 2);
+      solid.setRotation(turn);
+      solid.setEnabled(true);
+    }
+    for (; used < solids.length; used++) if (solids[used]!.isEnabled()) solids[used]!.setEnabled(false);
   }
 
   /** Gives the memory back. The physics engine lives outside JavaScript's own cleanup. */
@@ -244,6 +283,7 @@ export class BikeSim {
     this.body.resetForces(true);
     this.body.resetTorques(true);
 
+    this.updateObstacles();
     this.updateAxes();
     this.measureWheels(0);
     this.front.spin = 0;
@@ -297,6 +337,7 @@ export class BikeSim {
       // Handlebars or helmet first, straight out of the air, is also a badly angled landing.
       if (this.touchGround(BODY_POINTS, 0.3)) reason ||= airborne ? 'bad angle' : 'rider hit the ground';
     }
+    if (!this.crashed) this.feelWind();
     addScaled(this.force, this.v, -config.drag.air * Math.hypot(this.v.x, this.v.y, this.v.z));
 
     this.body.resetForces(false);
@@ -324,7 +365,8 @@ export class BikeSim {
       if (reason) this.crash(reason);
       else this.passCheckpoints();
     }
-    if (Math.max(Math.abs(this.p.x), Math.abs(this.p.z)) > this.place.limit) {
+    this.updateObstacles();
+    if (!this.place.isInside(this.p.x, this.p.z)) {
       this.goTo(this.checkpoint);
       return;
     }
@@ -350,6 +392,7 @@ export class BikeSim {
 
   private readonly inertia = vec3();
   private readonly noShift = vec3();
+  private readonly turn: Quat = { x: 0, y: 0, z: 0, w: 1 };
   private readonly noTurn: Quat = { x: 0, y: 0, z: 0, w: 1 };
   private lastMass = 0;
 
@@ -423,6 +466,7 @@ export class BikeSim {
     const speed = dt > 0 ? clamp((compression - wheel.previousCompression) / dt, -MAX_SUSPENSION_SPEED, MAX_SUSPENSION_SPEED) : 0;
     wheel.load = suspensionForce(compression, speed) * Math.max(0, facing);
     this.place.surfaceAt(bx, bz, wheel.surface);
+    wheel.surface.grip *= this.conditions.grip;
 
     const height = hang + Math.max(0, compression) - r;
     set(wheel.arm, forward.x * wheel.offset + up.x * height, forward.y * wheel.offset + up.y * height,
@@ -536,7 +580,11 @@ export class BikeSim {
     const slowTurn = speed * speed * Math.tan(Math.abs(controls.steer) * config.steering.slowSteerDeg * TO_RAD) / config.body.wheelbase;
     const slowLean = Math.min(Math.abs(target), Math.atan(slowTurn / GRAVITY));
     const blend = smooth((speed - slowSpeed * 0.5) / slowSpeed);
-    return target * blend + Math.sign(target) * slowLean * (1 - blend);
+    // A side wind tips the bike. The rider has to steer against it.
+    const { windX, windZ } = this.conditions;
+    const side = windX * this.levelRight.x + windZ * this.levelRight.z;
+    const windLean = side * config.weather.windLeanDeg * TO_RAD;
+    return (target + windLean) * blend + Math.sign(target) * slowLean * (1 - blend);
   }
 
   /** Engine, rear brake and rear tyre. Returns the sideways force of the tyre. */

@@ -1,5 +1,9 @@
 import { config } from '../core/config.ts';
+import { Rng } from '../core/rng.ts';
 import { clamp } from '../core/vec.ts';
+
+/** Picks between sound variations. */
+export const luck = new Rng(1);
 
 export const GROUPS = ['engine', 'tyres', 'rider', 'weather', 'ui'] as const;
 export type Group = (typeof GROUPS)[number];
@@ -37,7 +41,7 @@ export class Loop {
     const volume = new GainNode(context, { gain: 0 });
     source.connect(volume).connect(mixer.input(group));
     // Started at a random place, so two loops never beat together.
-    source.start(0, Math.random() * (source.buffer?.duration ?? 0));
+    source.start(0, luck.next() * (source.buffer?.duration ?? 0));
     this.gain = new Glide(volume.gain, context, seconds);
     this.rate = new Glide(source.playbackRate, context, 0.02);
   }
@@ -125,9 +129,9 @@ export class Mixer {
   /** Plays one of name1 to nameN, never the same one twice in a row. */
   playAny(name: string, count: number, group: Group, volume = 1, spread = 0.05, delay = 0): AudioBufferSourceNode {
     const last = this.lastVariant.get(name) ?? 0;
-    let pick = 1 + Math.floor(Math.random() * (last > 0 ? count - 1 : count));
+    let pick = 1 + Math.floor(luck.next() * (last > 0 ? count - 1 : count));
     if (last > 0 && pick >= last) pick++;
     this.lastVariant.set(name, pick);
-    return this.play(`${name}${pick}`, group, volume, 1 + (Math.random() * 2 - 1) * spread, delay);
+    return this.play(`${name}${pick}`, group, volume, 1 + (luck.next() * 2 - 1) * spread, delay);
   }
 }

@@ -135,6 +135,8 @@ export const config = {
     rock: 0.015,
     roots: 0.02,
     puddle: 0.22,
+    /** Extra drag in the grass and forest beside the trail. */
+    offTrail: 0.07,
     /** Drag is full from this speed up, and lighter below it. */
     fullAtSpeed: 6,
     /** Air drag in N per (m/s)². */
@@ -171,6 +173,30 @@ export const config = {
     engineShake: 0.0015,
     groundShake: 0.006,
     landingShake: 0.05,
+  },
+  picture: {
+    exposure: 1,
+    motionBlur: 0.5,
+    bloom: 0.25,
+    grain: 0.025,
+    vignette: 0.45,
+    contrast: 1.22,
+    saturation: 1.15,
+    /** Share of the normal amount of flying dirt and dust. */
+    particles: 1,
+  },
+  weather: {
+    /** Share of the grip that soaked ground loses. */
+    wetGripLoss: 0.12,
+    /** Push of the side wind on the bike, in N per (m/s)². */
+    windForce: 1.3,
+    /** Degrees the wind leans the bike per m/s. The rider has to steer against it. */
+    windLeanDeg: 0.45,
+    /** Share of the normal thickness of the fog. */
+    fog: 1,
+    lightningSeconds: 7,
+    /** Candela. */
+    headlight: 900,
   },
   sound: {
     /** Everything together, then each group. */
@@ -288,6 +314,7 @@ export const configRanges: {
     rock: [0, 0.5, 0.005],
     roots: [0, 0.5, 0.005],
     puddle: [0, 0.5, 0.005],
+    offTrail: [0, 0.5, 0.005],
     fullAtSpeed: [1, 20, 0.5],
     air: [0, 2, 0.02],
   },
@@ -317,6 +344,24 @@ export const configRanges: {
     engineShake: [0, 0.01, 0.0005],
     groundShake: [0, 0.03, 0.001],
     landingShake: [0, 0.2, 0.01],
+  },
+  picture: {
+    exposure: [0.2, 3, 0.05],
+    motionBlur: [0, 1.5, 0.05],
+    bloom: [0, 1.5, 0.05],
+    grain: [0, 0.15, 0.005],
+    vignette: [0, 1.5, 0.05],
+    contrast: [0.8, 1.8, 0.02],
+    saturation: [0, 2, 0.05],
+    particles: [0, 2, 0.1],
+  },
+  weather: {
+    wetGripLoss: [0, 0.5, 0.01],
+    windForce: [0, 5, 0.1],
+    windLeanDeg: [0, 2, 0.05],
+    fog: [0, 3, 0.05],
+    lightningSeconds: [1, 30, 1],
+    headlight: [0, 4000, 50],
   },
   sound: {
     volume: [0, 1, 0.01],

@@ -1,19 +1,19 @@
-import { WebGPURenderer } from 'three/webgpu';
+import { PCFSoftShadowMap, WebGPURenderer } from 'three/webgpu';
 import { GameSound, type SoundFrame } from './audio/gameSound.ts';
 import { BikeSim, createBikeState, initPhysics } from './bike/physics.ts';
-import { PHYSICS_DT } from './core/config.ts';
 import { attachKeyboard, createControls, Input } from './core/input.ts';
 import { FixedLoop } from './core/loop.ts';
 import { RollingStats } from './core/stats.ts';
-import { Autopilot } from './debug/autopilot.ts';
-import { FieldScene } from './debug/fieldScene.ts';
+import { TrailPilot } from './debug/autopilot.ts';
 import type { RidgelineHooks } from './debug/hooks.ts';
 import { Overlay } from './debug/overlay.ts';
 import { createPanel } from './debug/panel.ts';
-import { MAX_SHOT_STEPS, shots } from './debug/shots.ts';
+import { createTrailEditor } from './debug/trailEditor.ts';
+import { createShooter } from './debug/shooter.ts';
 import { RiderCamera } from './view/camera.ts';
-import { BoxCockpit } from './view/cockpit.ts';
-import { fieldWorld } from './world/testField.ts';
+import { Cockpit } from './view/cockpit.ts';
+import { Stage } from './view/stage.ts';
+import { courseWorld } from './world/course.ts';
 import './ui/style.css';
 
 /** Enough for 30 s at 144 Hz. */
@@ -52,21 +52,23 @@ function describeGpu(renderer: WebGPURenderer): string {
 
 async function start(): Promise<void> {
   const renderer = new WebGPURenderer({
-    antialias: true,
+    antialias: false,
     powerPreference: 'high-performance',
     forceWebGL: params.has('webgl'),
     trackTimestamp: perfMode,
   });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
   await Promise.all([renderer.init(), initPhysics()]);
   hooks.gpuName = describeGpu(renderer);
   renderer.onDeviceLost = () => showError('The graphics driver was reset. Reload the page to continue.');
   document.body.prepend(renderer.domElement);
 
-  const { scene } = new FieldScene(fieldWorld);
-  const cockpit = new BoxCockpit();
-  scene.add(cockpit.group);
   const rider = new RiderCamera();
-  const sim = new BikeSim(fieldWorld);
+  const stage = await Stage.create(renderer, rider.camera, { ambientOcclusion: true, bloom: true, motionBlur: !shotName });
+  const cockpit = new Cockpit();
+  stage.attachTo(cockpit.group);
+  const sim = new BikeSim(courseWorld);
   const view = createBikeState();
 
   const resize = (): void => {
@@ -74,49 +76,22 @@ async function start(): Promise<void> {
     renderer.setPixelRatio(shotName || perfMode ? 1 : Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight);
     rider.resize(innerWidth, innerHeight);
+    stage.resize();
   };
   resize();
   addEventListener('resize', resize);
 
   if (shotName) {
-    const shot = Object.hasOwn(shots, shotName) ? shots[shotName] : undefined;
-    if (!shot) {
-      showError(`No screenshot called "${shotName}". Try: ${Object.keys(shots).join(', ')}`);
-      return;
-    }
-    const controls = createControls();
-    sim.goTo(shot.checkpoint ?? 0);
-    let counting = !shot.after;
-    for (let i = 0, left = shot.steps; left > 0 || !counting; i++) {
-      if (i > MAX_SHOT_STEPS) {
-        showError(`The screenshot "${shotName}" never reached its moment.`);
-        return;
-      }
-      shot.drive?.(i, controls, sim);
-      sim.step(controls, PHYSICS_DT);
-      rider.update(sim.current, sim.crashed, PHYSICS_DT);
-      if (counting) left--;
-      else counting = shot.after!(sim);
-    }
-    cockpit.update(sim.current);
-    if (shot.from) {
-      const [x, y, z, lookX, lookY, lookZ] = shot.from;
-      rider.camera.position.set(x, y, z);
-      rider.camera.lookAt(lookX, lookY, lookZ);
-      scene.fog = null;
-    } else if (shot.beside) {
-      const { x, y, z } = sim.current;
-      rider.camera.position.set(x + shot.beside[0], y + shot.beside[1], z + shot.beside[2]);
-      rider.camera.lookAt(x, y, z);
-    }
-    // Same picture every frame; a few frames let the browser show it.
-    let frames = 0;
-    void renderer.setAnimationLoop(() => {
-      renderer.render(scene, rider.camera);
-      if (++frames === 4) hooks.ready = true;
-    });
+    hooks.shoot = createShooter(renderer, stage, rider, cockpit);
+    await hooks.shoot(shotName);
+    hooks.ready = true;
     return;
   }
+
+  if (perfMode) sim.goTo(Math.min(courseWorld.checkpoints.length - 1, Number(params.get('from')) || 0));
+  sim.interpolate(1, view);
+  rider.update(view, false, 0);
+  await stage.prepare(() => {});
 
   const input = new Input();
   attachKeyboard(input, window);
@@ -130,9 +105,11 @@ async function start(): Promise<void> {
     surface: 'packed', grounded: true, crashed: false, limiting: false, engineRunning: true, rain: 0, storm: 0, forest: 0,
   };
   // Measures a moving bike instead of a parked one.
-  const pilot = perfMode ? new Autopilot() : null;
+  const pilot = perfMode ? new TrailPilot() : null;
+  let controls = createControls();
   const loop = new FixedLoop((dt) => {
-    const controls = input.step(dt);
+    controls = input.step(dt);
+    stage.weather.step(sim, dt);
     pilot?.drive(sim, controls);
     sim.step(controls, dt);
     if (sim.jumped) rider.snap();
@@ -142,13 +119,18 @@ async function start(): Promise<void> {
   let overlay: Overlay | null = null;
   if (!perfMode) {
     const panel = createPanel();
-    const checkpointNames = fieldWorld.checkpoints.map((c) => c.name);
+    const checkpointNames = courseWorld.checkpoints.map((c) => c.name);
     overlay = new Overlay({ loop, input, sim, checkpointNames, frameMs, physicsMs, gpuName: hooks.gpuName });
     const hint = document.createElement('div');
     hint.className = 'hint';
     hint.innerHTML = 'Click for sound<br>W throttle · S front brake · Space rear brake · A/D steer · Up/Down lean<br>'
-      + 'C checkpoint · R restart · 1 to 7 places on the field · ` hide panels';
+      + 'C checkpoint · R restart · 1 to 9 checkpoints · ` hide panels';
     document.body.append(hint);
+    if (params.has('editor')) {
+      const editor = createTrailEditor(view);
+      document.body.append(editor.element);
+      setInterval(editor.update, 200);
+    }
     addEventListener('pointerdown', () => {
       void sound.start();
       hint.innerHTML = hint.innerHTML.replace('Click for sound<br>', '');
@@ -186,13 +168,15 @@ async function start(): Promise<void> {
 
     sim.interpolate(loop.alpha, view);
     rider.update(view, sim.crashed, elapsed / 1000);
-    cockpit.update(view);
+    cockpit.update(view, elapsed / 1000);
+    cockpit.setBrake(controls.frontBrake);
+    stage.particles.update(view, sim.surfaceName, sim.grounded, stage.weather.now.wetness, elapsed / 1000);
     heard.surface = sim.surfaceName;
     heard.grounded = sim.grounded;
     heard.crashed = sim.crashed;
     heard.limiting = sim.engine.limiting;
     sound.update(view, heard, elapsed / 1000);
-    renderer.render(scene, rider.camera);
+    stage.render(elapsed / 1000);
     cpuMs.push(performance.now() - began);
 
     if (perfMode && !gpuPending) {

@@ -1,6 +1,9 @@
 import type { BikeSim } from '../bike/physics.ts';
 import type { Controls } from '../core/input.ts';
 import { clamp } from '../core/vec.ts';
+import { createSurface } from '../world/surfaces.ts';
+import { surfaceAt } from '../world/mountain.ts';
+import { createTrailPoint, toTrail, trailBend, trailHeight, trailX, trailZ, TRAIL_LENGTH } from '../world/trail.ts';
 
 interface Waypoint { x: number; z: number; speed: number }
 
@@ -52,4 +55,55 @@ export class Autopilot {
     controls.rearBrake = 0;
     controls.lean = 0;
   }
+}
+
+/** Steers from the way the bike moves towards a point. */
+function steerTo(sim: BikeSim, controls: Controls, x: number, z: number): void {
+  const s = sim.current;
+  const dx = x - s.x;
+  const dz = z - s.z;
+  const moving = Math.hypot(s.vx, s.vz) > 1;
+  const vx = moving ? s.vx : -2 * (s.qx * s.qz + s.qw * s.qy);
+  const vz = moving ? s.vz : -(1 - 2 * (s.qx * s.qx + s.qy * s.qy));
+  const turn = Math.atan2(vx * dz - vz * dx, vx * dx + vz * dz);
+  const curve = (2 * Math.sin(turn)) / Math.max(5, Math.hypot(dx, dz));
+  controls.steer = clamp(Math.atan((curve * s.speed * s.speed) / 9.81) * 1.4, -1, 1);
+}
+
+/** Rides the whole mountain. `skill` is the share of the grip it dares to use. */
+export class TrailPilot {
+  readonly at = createTrailPoint();
+  skill = 0.62;
+  topSpeed = 22;
+  private readonly ground = createSurface();
+  private ease = 1;
+
+  drive(sim: BikeSim, controls: Controls): void {
+    const s = sim.current;
+    toTrail(s.x, s.z, this.at);
+    const here = this.at.near ? this.at.s : 0;
+    const speed = Math.max(0, s.speed);
+    const aim = here + 6 + speed * 0.5;
+    steerTo(sim, controls, trailX(aim), trailZ(aim));
+    // Fastest speed that still lets it slow down for everything in the next 60 m.
+    let target = this.topSpeed;
+    for (let ahead = 0; ahead < 60; ahead += 3) {
+      const at = here + ahead;
+      surfaceAt(trailX(at), trailZ(at), this.ground);
+      const grip = this.ground.grip * sim.conditions.grip * this.skill * 9.81;
+      const corner = Math.sqrt(grip / Math.max(0.002, Math.abs(trailBend(at))));
+      const slope = (trailHeight(at) - trailHeight(at + 4)) / 4;
+      const braking = Math.max(0.8, grip * 0.7 - slope * 9.81);
+      target = Math.min(target, Math.sqrt(corner * corner + 2 * braking * ahead));
+    }
+    if (here > TRAIL_LENGTH + 15) target = 0;
+    const error = target - speed;
+    // Backs off when the rear wheel only digs.
+    this.ease += (clamp(1.5 - 0.35 * s.rearSlip, 0.25, 1) - this.ease) * 0.05;
+    controls.throttle = clamp(0.08 + error * 0.35, 0, 1) * this.ease;
+    controls.frontBrake = error < -0.7 ? clamp(-error * 0.22, 0.1, 0.7) : 0;
+    controls.rearBrake = error < -1.5 ? 0.4 : 0;
+    controls.lean = s.airTime > 0.1 ? clamp((s.pitch + 0.12) * 2, -1, 1) : 0;
+  }
+
 }

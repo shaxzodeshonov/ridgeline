@@ -1,5 +1,26 @@
 # Progress
 
+
+## Phase 3: Final look (built 26 Dec 2026, waiting for the owner's judgement)
+
+Gate:
+
+- [ ] A screenshot looks like something you would post (owner decides; see `shots/`)
+- [x] 60 fps on High on the RTX 3050 at 1920x1080
+
+Built: photo sky with a low sun, three-step sun shadows, eight ground layers with height blending, trees with three
+levels of detail, grass, ferns, stones, twigs, rocks, far peaks, a code-built cockpit with gloves and arms, flying
+dirt and dust, ambient occlusion, smoothing over time, motion blur, bloom, grain. Everything was built for the whole
+trail at once, not only the first 300 m.
+
+### Good to know
+
+- **Shadows need `renderer.shadowMap.enabled`.** Without it nothing warns you.
+- **`npm run shot`** takes all pictures in two pages, in opposite order, and they must match. Add `-- --look` for one
+  quick pass without the comparison.
+- **`Stage.prepare`** draws one of everything while loading. Without it the first new tree froze the game for seconds.
+- Shots, tests and perf must not run at the same time.
+
 ## Phase 2: Real sound (built 26 Dec 2026)
 
 Gate, needs the owner's ears:

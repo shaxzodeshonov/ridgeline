@@ -1,6 +1,6 @@
 import { config } from '../core/config.ts';
 import { clamp } from '../core/vec.ts';
-import { Glide, Loop, type Mixer } from './mixer.ts';
+import { Glide, Loop, luck, type Mixer } from './mixer.ts';
 
 export interface EngineLoopFile { file: string; rpm: number }
 export interface EngineLoops { on: EngineLoopFile[]; off: EngineLoopFile[] }
@@ -94,8 +94,8 @@ export class EngineSound {
     if (engine.load > 0.15 || engine.rpm < 3500) this.popSeconds = 0;
     if (this.popSeconds > 0) {
       this.popSeconds -= dt;
-      if (Math.random() < dt * config.sound.popsPerSecond) {
-        mixer.playAny('pop', 6, 'engine', config.sound.pops * (0.4 + 0.6 * Math.random()), 0.18);
+      if (luck.next() < dt * config.sound.popsPerSecond) {
+        mixer.playAny('pop', 6, 'engine', config.sound.pops * (0.4 + 0.6 * luck.next()), 0.18);
       }
     }
 

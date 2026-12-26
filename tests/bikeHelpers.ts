@@ -10,7 +10,7 @@ export function plainWorld(surface: SurfaceName = 'packed', extra: Partial<BikeW
     surfaceAt: (_x, _z, out) => setSurface(out, surface),
     obstacles: [],
     checkpoints: [{ name: 'start', x: 0, z: 0, heading: 0 }],
-    limit: Infinity,
+    isInside: () => true,
     ...extra,
   };
 }

@@ -1,6 +1,6 @@
 import type { BikeState } from '../bike/physics.ts';
 import { clamp } from '../core/vec.ts';
-import type { Mixer } from './mixer.ts';
+import { luck, type Mixer } from './mixer.ts';
 
 export type BreathLevel = 'calm' | 'working' | 'hard';
 
@@ -69,7 +69,7 @@ export class RiderSound {
     if (this.untilBreath > 0 || this.voiceBusy > 0 || crashed) return;
     const { level, breathSeconds } = effort;
     mixer.playAny(`breath-${this.breathingIn ? 'in' : 'out'}-${level}`, 5, 'rider', 0.35 + 0.65 * effort.value, 0.05);
-    this.untilBreath = breathSeconds * (this.breathingIn ? 0.42 : 0.58) * (0.92 + Math.random() * 0.16);
+    this.untilBreath = breathSeconds * (this.breathingIn ? 0.42 : 0.58) * (0.92 + luck.next() * 0.16);
     this.breathingIn = !this.breathingIn;
   }
 
