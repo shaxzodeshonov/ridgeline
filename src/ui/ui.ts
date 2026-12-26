@@ -147,7 +147,7 @@ export class Ui {
       if (value) l.append(value);
       p.append(l);
     };
-    const slider = (label: string, key: 'volume' | 'cameraShake' | 'horizonLock' | 'fieldOfView' | 'landingHelp', min: number, max: number, step: number, show: (v: number) => string): void => {
+    const slider = (label: string, key: 'volume' | 'cameraShake' | 'horizonLock' | 'fieldOfView' | 'ridingHelp' | 'landingHelp', min: number, max: number, step: number, show: (v: number) => string): void => {
       const input = make('input');
       input.type = 'range'; input.min = String(min); input.max = String(max); input.step = String(step);
       const value = make('output');
@@ -156,7 +156,7 @@ export class Ui {
       inputs.push(refresh);
       row(label, input, value);
     };
-    const check = (label: string, key: 'automaticGears' | 'ghost'): void => {
+    const check = (label: string, key: 'automaticGears' | 'autoWipe' | 'ghost'): void => {
       const input = make('input');
       input.type = 'checkbox';
       input.onchange = () => change({ [key]: input.checked });
@@ -175,8 +175,10 @@ export class Ui {
     slider('Keep horizon level', 'horizonLock', 0, 1, 0.05, percent);
     slider('Field of view', 'fieldOfView', 60, 110, 1, (v) => `${v}°`);
     p.append(make('h3', '', 'Riding'));
+    slider('Help with steering and corners', 'ridingHelp', 0, 1, 0.05, (v) => (v === 0 ? 'Off' : percent(v)));
     slider('Help with landings', 'landingHelp', 0, 1, 0.05, percent);
     check('Change gears for me', 'automaticGears');
+    check('Wipe the visor for me', 'autoWipe');
     check('Show my best run as a ghost', 'ghost');
     const nav = make('nav');
     p.append(nav);

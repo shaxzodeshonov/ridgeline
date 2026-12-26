@@ -13,10 +13,17 @@ export class VisorModel {
   private dropTime = 0;
   /** 0 to 1 while wiping, below 0 otherwise. */
   private wiping = -1;
+  private muddyFor = 0;
 
   clear(): void {
     for (const s of this.spots) s.on = false;
     this.wiping = -1;
+    this.muddyFor = 0;
+  }
+
+  /** Seconds until the rider wipes without being asked. 0 = now. */
+  get wipeIn(): number {
+    return Math.max(0, config.weather.autoWipeSeconds - this.muddyFor);
   }
 
   /** Share of the view covered by mud, roughly. */
@@ -70,5 +77,6 @@ export class VisorModel {
       s.x += Math.sign(s.x) * Math.max(0, push) * 0.6 * seconds;
       if (s.age > 3.5 || Math.abs(s.y) > 1.1) s.on = false;
     }
+    this.muddyFor = this.mud > 0 ? this.muddyFor + seconds : 0;
   }
 }

@@ -1,5 +1,24 @@
 # Progress
 
+## Easier controls and a visor that cleans itself (26 Dec 2026)
+
+The owner said the bike is hard to control, that a slight touch leans it all the way, and asked for the dirt to clear on a timer.
+
+- **Taps are gentle.** A 0.09 s tap leaned the bike 13 degrees at speed, now 1.7. Holding the key builds up to full in 0.4 s
+  (`steerRampMs`, `steerCurve`). Letting go is quick.
+- **Riding help** (`src/game/rideHelp.ts`, "Help with steering and corners" in the settings, 80%): follows bends at half strength,
+  holds the bike back at the edge, slows down for corners. Holding W alone still leaves the trail.
+- **Two rows of bumps moved out of corners** (140 to 257 m, 1460 to 1546 m). They threw the wheels off the ground, so the bike
+  could not turn however far it leaned. Best times start over (`TRACK_VERSION` 2).
+- **The visor wipes itself** 5 s after the first mud, with a countdown. F still wipes at once. Can be switched off.
+
+Five simulated people who press keys late and not exactly (`tests/keyRider.ts`), each over the whole trail: before, 0 of 5
+finished, 39 crashes. Now all finish, 4 crashes in total. Three of those are in the root corner at about 820 m.
+
+- [ ] The owner says it is no longer too hard
+- Frame time in the forest on High is 21 ms (p95) on the RTX 3050, over the 16.6 ms budget. It was the same before this change.
+- There is another full version of Phases 2 to 7 in the branch `easier-controls`. It has not been merged with this one.
+
 ## Phone version (built 26 Dec 2026, gate open)
 
 Added early, at the owner's request.

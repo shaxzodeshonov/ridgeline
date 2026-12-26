@@ -185,12 +185,16 @@ export class Input {
     const { held, controls, pending } = this;
 
     const target = (held.has('KeyD') ? 1 : 0) - (held.has('KeyA') ? 1 : 0);
-    const ramp = config.input.steerRampMs / 1000;
+    const { steerRampMs, steerReturnMs, steerCurve } = config.input;
+    // Letting go or changing sides is quick, turning further is slow.
+    const ramp = (this.keySteer * target > 0 || this.keySteer === 0 ? steerRampMs : steerReturnMs) / 1000;
     const maxChange = ramp > 0 ? dt / ramp : 2;
-    const change = target - this.keySteer;
+    const goal = this.keySteer * target < 0 ? 0 : target;
+    const change = goal - this.keySteer;
     this.keySteer = Math.abs(change) <= maxChange
-      ? target
+      ? goal
       : this.keySteer + Math.sign(change) * maxChange;
+    const keySteer = Math.sign(this.keySteer) * Math.abs(this.keySteer) ** steerCurve;
 
     if (this.padY && !this.yUsed) {
       this.yHeldSeconds += dt;
@@ -203,7 +207,7 @@ export class Input {
     controls.throttle = Math.max(held.has('KeyW') ? 1 : 0, this.padThrottle, this.touchThrottle);
     controls.frontBrake = Math.max(held.has('KeyS') ? 1 : 0, this.padFrontBrake, this.touchFrontBrake);
     controls.rearBrake = Math.max(held.has('Space') ? 1 : 0, this.padRearBrake, this.touchRearBrake);
-    controls.steer = stronger(stronger(this.keySteer, this.padSteer), this.touchSteer);
+    controls.steer = stronger(stronger(keySteer, this.padSteer), this.touchSteer);
     controls.lean = stronger(
       (held.has('ArrowUp') ? 1 : 0) - (held.has('ArrowDown') ? 1 : 0),
       stronger(this.padLean, this.touchLean),

@@ -7,7 +7,7 @@ import { forced, presets, weatherAt } from '../src/weather/weather.ts';
 import { heightAt, mountainWorld, objects, surfaceAt, surfaceOnTrail } from '../src/world/mountain.ts';
 import { CLEAR } from '../src/world/objects.ts';
 import { createSurface, SURFACES } from '../src/world/surfaces.ts';
-import { along, createTrailPoint, lineCurve, lineHeading, lineX, lineZ, locate, puddles, TRAIL_LENGTH, trailJumps } from '../src/world/trail.ts';
+import { along, createTrailPoint, lineCurve, lineHeading, lineX, lineZ, locate, puddles, TRAIL_LENGTH, trailJumps, whoops } from '../src/world/trail.ts';
 import { freeSims, makeSim } from './bikeHelpers.ts';
 
 const place = (s: number, u: number): [number, number] => {
@@ -60,6 +60,12 @@ describe('mountain', () => {
     for (let s = 0; s < TRAIL_LENGTH; s += 2) { surfaceOnTrail(s, 0, out); found.add(out.name); }
     expect([...found].sort()).toEqual([...SURFACES].sort());
     for (const p of puddles) { surfaceOnTrail(p.s, p.u, out); expect(out.name, `puddle at ${p.s}`).toBe('puddle'); }
+  });
+
+  it('has no bump rows in corners, where the wheels would lose their grip', () => {
+    for (const w of whoops) for (let s = w.s; s < w.s + w.count * w.spacing; s++) {
+      expect(Math.abs(along(lineCurve, s)), `bumps at ${s}`).toBeLessThan(0.006);
+    }
   });
 
   it('keeps solid objects off the trail', () => {

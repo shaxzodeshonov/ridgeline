@@ -23,6 +23,7 @@ import { along, createTrailPoint, lineHeading, lineX, lineZ, locate, TRAIL_LENGT
 import { startAnalytics, track } from './analytics.ts';
 import { ghostAt, GhostRecorder, packGhost, unpackGhost, type GhostPose } from './ghost.ts';
 import { Hints } from './hints.ts';
+import { RideHelp } from './rideHelp.ts';
 import { Run } from './run.ts';
 import { openSaves, type Settings } from './saves.ts';
 
@@ -40,6 +41,7 @@ function applySettings(s: Settings): void {
   config.comfort.horizonLock = s.horizonLock;
   config.comfort.fieldOfView = s.fieldOfView;
   config.air.landingHelp = s.landingHelp;
+  config.help.amount = s.ridingHelp;
   config.engine.automaticGears = s.automaticGears ? 1 : 0;
 }
 
@@ -151,6 +153,9 @@ export async function startGame(params: URLSearchParams): Promise<void> {
   const testRider = new TrailPilot();
   const pilot = perf || testing ? testRider : null;
   const pilotControls = createControls();
+  const help = new RideHelp();
+  /** The player's controls after the riding help. */
+  const helped = createControls();
 
   const loop = new FixedLoop((dt) => {
     let controls: Controls;
@@ -169,7 +174,9 @@ export async function startGame(params: URLSearchParams): Promise<void> {
     }
     wiped ||= controls.wipe;
     if (hooks.autopilot) testRider.drive(sim, controls);
-    sim.step(run.phase === 'riding' ? controls : still, dt);
+    Object.assign(helped, controls);
+    if (!hooks.autopilot) help.step(sim, helped);
+    sim.step(run.phase === 'riding' ? helped : still, dt);
     if (sim.jumped) {
       rider.snap();
       scene.visor.model.clear();
@@ -338,6 +345,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
 
     const controls = perf || mode === 'testing' ? pilotControls : run.phase === 'riding' ? input.controls : still;
     const wiping = scene.cockpit.wiping;
+    if (settings.autoWipe && mode === 'riding' && scene.visor.model.wipeIn === 0) wiped = true;
     scene.update(view, sim, controls, wiped, rider, moving ? dt : mode === 'menu' ? seconds : 0);
     wiped = false;
     if (!wiping && scene.cockpit.wiping) sound.mixer.play('wipe', 'rider', 0.8);
@@ -359,7 +367,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
       }
       ui.update(view.speed, view.gear, run.time);
       if (run.phase === 'riding') {
-        ui.showHint(hints.update(view, input.controls, sim.crashed, scene.visor.model.mud, input.padConnected ? 'pad' : phone ? 'touch' : 'keys', seconds));
+        ui.showHint(hints.update(view, input.controls, sim.crashed, scene.visor.model.mud, input.padConnected ? 'pad' : phone ? 'touch' : 'keys', seconds, settings.autoWipe ? scene.visor.model.wipeIn : null));
         if (hints.finished) { hints.finished = false; saves.saveHintsSeen(); }
       }
     } else ui?.showHint(null);

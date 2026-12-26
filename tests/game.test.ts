@@ -105,6 +105,20 @@ describe('visor', () => {
     expect(visor.mud).toBe(0);
   });
 
+  it('counts down to a wipe once there is mud, and starts over when it is clean', () => {
+    const visor = new VisorModel();
+    const full = config.weather.autoWipeSeconds;
+    for (let i = 0; i < 600; i++) visor.step(0, 1, 10, false, 1 / 60);
+    expect(visor.wipeIn).toBe(full);
+    for (let i = 0; i < 60; i++) visor.step(1, 0, 10, false, 1 / 60);
+    expect(visor.wipeIn).toBeLessThan(full);
+    for (let i = 0; i < full * 60; i++) visor.step(0, 0, 10, false, 1 / 60);
+    expect(visor.wipeIn).toBe(0);
+    visor.step(0, 0, 10, true, 0);
+    for (let i = 0; i < 60; i++) visor.step(0, 0, 10, false, 1 / 60);
+    expect(visor.wipeIn).toBe(full);
+  });
+
   it('rain dries by itself', () => {
     const visor = new VisorModel();
     for (let i = 0; i < 120; i++) visor.step(0, 1, 5, false, 1 / 60);

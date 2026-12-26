@@ -8,12 +8,16 @@ export interface Settings {
   cameraShake: number;
   horizonLock: number;
   fieldOfView: number;
+  /** Follows the trail and slows down for corners. 0 = off. */
+  ridingHelp: number;
+  /** The rider wipes the visor after a few seconds of mud. */
+  autoWipe: boolean;
   landingHelp: number;
   automaticGears: boolean;
   ghost: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', volume: 0.8, cameraShake: 1, horizonLock: 0, fieldOfView: 85, landingHelp: 0.5, automaticGears: true, ghost: true,
+  quality: 'auto', volume: 0.8, cameraShake: 1, horizonLock: 0, fieldOfView: 85, ridingHelp: 0.8, autoWipe: true, landingHelp: 0.5, automaticGears: true, ghost: true,
 };
 export interface Best { time: number; splits: number[]; ghost: string | null }
 
@@ -21,7 +25,7 @@ export interface Best { time: number; splits: number[]; ghost: string | null }
 export interface Store { getItem(key: string): string | null; setItem(key: string, value: string): void }
 
 /** A new layout of the trail makes old times unfair, so raise this with it. */
-export const TRACK_VERSION = 1;
+export const TRACK_VERSION = 2;
 const SETTINGS = 'ridgeline-settings';
 const BEST = `ridgeline-best-${TRACK_VERSION}`;
 const PICKED = 'ridgeline-picked-quality';
@@ -55,13 +59,14 @@ export class Saves {
     const out = { ...DEFAULT_SETTINGS };
     if (typeof saved !== 'object' || saved === null) return out;
     const from = saved as Partial<Record<keyof Settings, unknown>>;
-    const number = (key: 'volume' | 'cameraShake' | 'horizonLock' | 'landingHelp' | 'fieldOfView', min: number, max: number): void => {
+    const number = (key: 'volume' | 'cameraShake' | 'horizonLock' | 'ridingHelp' | 'landingHelp' | 'fieldOfView', min: number, max: number): void => {
       const v = from[key];
       if (typeof v === 'number' && v >= min && v <= max) out[key] = v;
     };
-    number('volume', 0, 1); number('cameraShake', 0, 1); number('horizonLock', 0, 1); number('landingHelp', 0, 1); number('fieldOfView', 60, 110);
+    number('volume', 0, 1); number('cameraShake', 0, 1); number('horizonLock', 0, 1); number('ridingHelp', 0, 1); number('landingHelp', 0, 1); number('fieldOfView', 60, 110);
     if (from.quality === 'auto' || PRESETS.includes(from.quality as Preset)) out.quality = from.quality as Settings['quality'];
     if (typeof from.automaticGears === 'boolean') out.automaticGears = from.automaticGears;
+    if (typeof from.autoWipe === 'boolean') out.autoWipe = from.autoWipe;
     if (typeof from.ghost === 'boolean') out.ghost = from.ghost;
     return out;
   }

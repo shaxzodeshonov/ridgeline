@@ -10,8 +10,11 @@ export const MAX_STEPS_PER_FRAME = 5;
 
 export const config = {
   input: {
-    /** Time for keyboard steering to go from centre to full lock. */
-    steerRampMs: 150,
+    /** Time a key is held until the steering is full, and the time back to the centre. */
+    steerRampMs: 400,
+    steerReturnMs: 150,
+    /** Above 1, a tap steers only a little and holding the key steers more and more. */
+    steerCurve: 1.5,
     stickDeadzone: 0.12,
     triggerDeadzone: 0.04,
     /** Holding Y this long restarts the run; a shorter press goes to the checkpoint. */
@@ -24,6 +27,24 @@ export const config = {
     touchSteerCurve: 1.4,
     /** Phones: how hard the Brake button pulls the front brake. The rear brake gets all of it. */
     touchFrontBrake: 0.7,
+  },
+  /** Riding help. The player sets `amount` in the settings, the rest says what full help means. */
+  help: {
+    amount: 0.8,
+    /** Share of the steering that follows the trail by itself. */
+    follow: 0.5,
+    /** Share of the player's own steering taken away, so a key press is gentler. */
+    soften: 0.4,
+    /** How much the edge of the trail holds the bike back. */
+    edgeGuard: 1,
+    /** Share of the steering that turns back to the trail from the edge and beyond. */
+    wayBack: 2,
+    /** The help eases the speed down to this beside the trail, in m/s. */
+    offTrailSpeed: 14,
+    /** Share of the grip used in corners before the help slows the bike down. */
+    cornerGrip: 0.55,
+    /** Brake per m/s too fast. */
+    brake: 0.15,
   },
   /** For the player's comfort, not for tuning the bike. */
   comfort: {
@@ -197,6 +218,8 @@ export const config = {
     dropSeconds: 0.05,
     /** Seconds for one wipe. */
     wipeSeconds: 0.55,
+    /** Seconds with mud on the visor until the rider wipes it without being asked. */
+    autoWipeSeconds: 5,
   },
   sound: {
     volume: 0.8,
@@ -226,7 +249,9 @@ export const configRanges: {
   [G in keyof Config]: { [K in keyof Config[G]]: readonly [number, number, number] };
 } = {
   input: {
-    steerRampMs: [0, 500, 10],
+    steerRampMs: [0, 1000, 10],
+    steerReturnMs: [0, 500, 10],
+    steerCurve: [1, 3, 0.1],
     stickDeadzone: [0, 0.4, 0.01],
     triggerDeadzone: [0, 0.3, 0.01],
     holdToRestartMs: [200, 1500, 50],
@@ -234,6 +259,16 @@ export const configRanges: {
     touchLeanDeadzone: [0, 0.9, 0.05],
     touchSteerCurve: [1, 3, 0.1],
     touchFrontBrake: [0, 1, 0.05],
+  },
+  help: {
+    amount: [0, 1, 0.05],
+    follow: [0, 1.5, 0.05],
+    soften: [0, 0.8, 0.05],
+    edgeGuard: [0, 1, 0.05],
+    wayBack: [0, 2.5, 0.05],
+    offTrailSpeed: [5, 35, 1],
+    cornerGrip: [0.3, 1.2, 0.05],
+    brake: [0, 0.5, 0.01],
   },
   comfort: {
     cameraShake: [0, 1, 0.05],
@@ -363,6 +398,7 @@ export const configRanges: {
     mudSeconds: [0.02, 2, 0.02],
     dropSeconds: [0.01, 1, 0.01],
     wipeSeconds: [0.2, 1.5, 0.05],
+    autoWipeSeconds: [1, 60, 1],
   },
   sound: {
     volume: [0, 1, 0.01],

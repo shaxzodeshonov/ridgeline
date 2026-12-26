@@ -14,6 +14,8 @@ export class Hints {
   private braked = 0;
   private crashTime = 0;
   private device: Device = 'keys';
+  private wipeCount = 0;
+  private wipeText = '';
 
   constructor(known: boolean) {
     this.known = known;
@@ -23,11 +25,20 @@ export class Hints {
     return this.device === 'touch' ? touch : this.device === 'pad' ? pad : keys;
   }
 
-  update(state: BikeState, controls: Controls, crashed: boolean, mud: number, device: Device, seconds: number): string | null {
+  update(state: BikeState, controls: Controls, crashed: boolean, mud: number, device: Device, seconds: number, wipeIn: number | null = null): string | null {
     this.device = device;
     if (crashed) {
       this.crashTime += seconds;
       return this.crashTime < 6 ? this.say('C: back to the checkpoint', 'Y: back to the checkpoint', 'Tap Checkpoint to go back') : null;
+    }
+    // Counts down to the wipe. The text is only made when the number changes.
+    if (wipeIn !== null && mud > 0.012) {
+      const count = Math.max(1, Math.ceil(wipeIn));
+      if (count !== this.wipeCount || !this.wipeText) {
+        this.wipeCount = count;
+        this.wipeText = `Visor wipes itself in ${count}. ${this.say('F: wipe now', 'X: wipe now', 'Tap Wipe for now')}`;
+      }
+      return this.wipeText;
     }
     // Mud can come at any time, and riding blind is no fun, so this one always shows.
     if (mud > 0.1) return this.say('F: wipe the visor', 'X: wipe the visor', 'Tap Wipe to clean the visor');

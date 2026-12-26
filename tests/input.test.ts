@@ -21,16 +21,35 @@ const run = (seconds: number): void => {
 };
 
 describe('keyboard', () => {
-  it('ramps steering to full lock in the configured time', () => {
+  it('ramps steering to full lock in the configured time, gently at first', () => {
     input.keyDown('KeyD');
     const ramp = config.input.steerRampMs / 1000;
     run(ramp / 2);
-    expect(input.controls.steer).toBeCloseTo(0.5, 1);
+    expect(input.controls.steer).toBeCloseTo(0.5 ** config.input.steerCurve, 1);
     run(ramp / 2 + PHYSICS_DT);
     expect(input.controls.steer).toBe(1);
     input.keyUp('KeyD');
     run(ramp + PHYSICS_DT);
     expect(input.controls.steer).toBe(0);
+  });
+
+  it('a quick tap turns the bars only a little', () => {
+    input.keyDown('KeyD');
+    run(0.1);
+    expect(input.controls.steer).toBeGreaterThan(0.03);
+    expect(input.controls.steer).toBeLessThan(0.2);
+    input.keyUp('KeyD');
+    run(0.1);
+    expect(input.controls.steer).toBe(0);
+  });
+
+  it('changing sides goes through the middle quickly', () => {
+    input.keyDown('KeyA');
+    run(1);
+    input.keyUp('KeyA');
+    input.keyDown('KeyD');
+    run(config.input.steerReturnMs / 1000 + 0.05);
+    expect(input.controls.steer).toBeGreaterThan(0);
   });
 
   it('steers left with A, and centres when A and D are both held', () => {

@@ -50,11 +50,11 @@ export const trailJumps: readonly TrailJump[] = custom?.jumps ?? [
   { s: 1664, ramp: 7, top: 4, landing: 16, height: 0.8 },
   { s: 2126, ramp: 8, top: 6, landing: 24, height: 1.2 },
 ];
-/** Rows of round bumps. */
+/** Rows of round bumps. Only on straights: in a corner the wheels lose the ground and no rider can hold the line. */
 export const whoops = [
-  { s: 140, count: 6, spacing: 4.5, height: 0.18 },
+  { s: 257, count: 6, spacing: 4.5, height: 0.18 },
   { s: 846, count: 9, spacing: 4.2, height: 0.26 },
-  { s: 1460, count: 6, spacing: 5, height: 0.2 },
+  { s: 1546, count: 6, spacing: 5, height: 0.2 },
   { s: 2240, count: 8, spacing: 4.6, height: 0.2 },
 ] as const;
 /** Water lying across the trail. `u` is its middle. */
