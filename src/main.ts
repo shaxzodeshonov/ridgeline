@@ -1,5 +1,5 @@
 import { WebGPURenderer } from 'three/webgpu';
-import { EngineSound } from './audio/engineSound.ts';
+import { GameSound, type SoundFrame } from './audio/gameSound.ts';
 import { BikeSim, createBikeState, initPhysics } from './bike/physics.ts';
 import { PHYSICS_DT } from './core/config.ts';
 import { attachKeyboard, createControls, Input } from './core/input.ts';
@@ -124,7 +124,11 @@ async function start(): Promise<void> {
   const physicsMs = new RollingStats(STATS_SIZE);
   const cpuMs = new RollingStats(STATS_SIZE);
   const gpuMs = new RollingStats(STATS_SIZE);
-  const sound = new EngineSound();
+  const sound = new GameSound();
+  hooks.sound = sound;
+  const heard: SoundFrame = {
+    surface: 'packed', grounded: true, crashed: false, limiting: false, engineRunning: true, rain: 0, storm: 0, forest: 0,
+  };
   // Measures a moving bike instead of a parked one.
   const pilot = perfMode ? new Autopilot() : null;
   const loop = new FixedLoop((dt) => {
@@ -146,7 +150,7 @@ async function start(): Promise<void> {
       + 'C checkpoint · R restart · 1 to 7 places on the field · ` hide panels';
     document.body.append(hint);
     addEventListener('pointerdown', () => {
-      sound.start();
+      void sound.start();
       hint.innerHTML = hint.innerHTML.replace('Click for sound<br>', '');
     });
     addEventListener('keydown', (event) => {
@@ -183,7 +187,11 @@ async function start(): Promise<void> {
     sim.interpolate(loop.alpha, view);
     rider.update(view, sim.crashed, elapsed / 1000);
     cockpit.update(view);
-    sound.update(view, sim.crashed);
+    heard.surface = sim.surfaceName;
+    heard.grounded = sim.grounded;
+    heard.crashed = sim.crashed;
+    heard.limiting = sim.engine.limiting;
+    sound.update(view, heard, elapsed / 1000);
     renderer.render(scene, rider.camera);
     cpuMs.push(performance.now() - began);
 

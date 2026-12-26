@@ -1,0 +1,54 @@
+{
+  "on": [
+    {
+      "file": "engine-on-1800",
+      "rpm": 1800
+    },
+    {
+      "file": "engine-on-2800",
+      "rpm": 2799.99
+    },
+    {
+      "file": "engine-on-4200",
+      "rpm": 4200
+    },
+    {
+      "file": "engine-on-6200",
+      "rpm": 6200.03
+    },
+    {
+      "file": "engine-on-8400",
+      "rpm": 8400
+    },
+    {
+      "file": "engine-on-10800",
+      "rpm": 10800
+    }
+  ],
+  "off": [
+    {
+      "file": "engine-off-1800",
+      "rpm": 1800
+    },
+    {
+      "file": "engine-off-2800",
+      "rpm": 2799.99
+    },
+    {
+      "file": "engine-off-4200",
+      "rpm": 4200
+    },
+    {
+      "file": "engine-off-6200",
+      "rpm": 6200.03
+    },
+    {
+      "file": "engine-off-8400",
+      "rpm": 8400
+    },
+    {
+      "file": "engine-off-10800",
+      "rpm": 10800
+    }
+  ]
+}

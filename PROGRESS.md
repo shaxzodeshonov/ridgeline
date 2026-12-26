@@ -1,5 +1,21 @@
 # Progress
 
+## Phase 2: Real sound (built 26 Dec 2026)
+
+Gate, needs the owner's ears:
+
+- [ ] With eyes closed: throttle, gear changes, wheelspin and surface can all be told apart
+
+Built: engine loops at 6 rpm levels with throttle on and off, gear shift, exhaust pops, rev limiter,
+a loop per surface, slides, chain, suspension, splashes, wind, storm, rain, forest, thunder, breathing,
+grunts, gasps and groans, a mixer with a limiter, and a test page at `/audio.html`.
+
+- **Every sound is made by `npm run sounds`**, not recorded. The voice is the weakest part. To use a
+  bought pack, replace the engine files and put their rpm in `public/assets/audio/engine.json`.
+- Checked by tests: no loop clicks at its seam, and each engine loop runs at its stated rpm.
+  In Chrome the pitch follows the rpm from 1800 to 10900 and nothing clips.
+- Not checked: whether it sounds good. Only a person can tell.
+
 ## Phase 1: Bike feel (done 26 Dec 2026)
 
 Gate, passed by the owner:

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "shot": "node tools/shot.ts",
-    "perf": "node tools/perf.ts"
+    "perf": "node tools/perf.ts",
+    "sounds": "node tools/makeSounds.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

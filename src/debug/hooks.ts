@@ -1,3 +1,4 @@
+import type { GameSound } from '../audio/gameSound.ts';
 import type { FixedLoop } from '../core/loop.ts';
 import type { RollingStats } from '../core/stats.ts';
 
@@ -8,6 +9,7 @@ export interface RidgelineHooks {
   gpuName: string;
   /** Frames over 50 ms, recorded only with ?perf. `at` is page time in ms. */
   freezes: { at: number; ms: number }[];
+  sound?: GameSound;
   loop?: FixedLoop;
   frameMs?: RollingStats;
   physicsMs?: RollingStats;

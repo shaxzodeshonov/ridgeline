@@ -173,9 +173,18 @@ export const config = {
     landingShake: 0.05,
   },
   sound: {
-    volume: 0.25,
-    /** Tone in Hz = rpm / 60 × this. A real single is too low for laptop speakers. */
-    tonePerTurn: 2.5,
+    /** Everything together, then each group. */
+    volume: 0.8,
+    engine: 0.7,
+    tyres: 0.75,
+    rider: 0.55,
+    weather: 0.7,
+    ui: 0.5,
+    /** How dull the engine sounds inside the helmet. */
+    helmetHz: 5000,
+    /** Bangs in the exhaust after closing the throttle. */
+    pops: 0.55,
+    popsPerSecond: 7,
     crashMuffleHz: 250,
   },
 };
@@ -311,7 +320,14 @@ export const configRanges: {
   },
   sound: {
     volume: [0, 1, 0.01],
-    tonePerTurn: [0.5, 6, 0.1],
+    engine: [0, 1, 0.01],
+    tyres: [0, 1, 0.01],
+    rider: [0, 1, 0.01],
+    weather: [0, 1, 0.01],
+    ui: [0, 1, 0.01],
+    helmetHz: [800, 16000, 100],
+    pops: [0, 1, 0.05],
+    popsPerSecond: [0, 30, 1],
     crashMuffleHz: [80, 2000, 10],
   },
 };

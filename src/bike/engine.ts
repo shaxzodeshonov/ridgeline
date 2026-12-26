@@ -37,7 +37,8 @@ export class Engine {
 
   private cutSeconds = 0;
   private secondsInGear = 0;
-  private limiting = false;
+  /** True while the rev limiter cuts the engine. */
+  limiting = false;
 
   reset(): void {
     this.gear = 1;
