@@ -1,5 +1,11 @@
 # Progress
 
+## Picture for shared links (26 Dec 2026)
+
+`public/share.jpg` (1200 x 630) shows when the link is posted on X, Telegram and others. The tags are in `index.html`.
+They use the vercel.app address, which works whatever domain the link has. Apps keep old previews for a while:
+after changing the picture, give the file a new name.
+
 ## Easier controls and a visor that cleans itself (26 Dec 2026)
 
 The owner said the bike is hard to control, that a slight touch leans it all the way, and asked for the dirt to clear on a timer.
