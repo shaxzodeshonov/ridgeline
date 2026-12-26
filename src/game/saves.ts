@@ -10,14 +10,14 @@ export interface Settings {
   fieldOfView: number;
   /** Follows the trail and slows down for corners. 0 = off. */
   ridingHelp: number;
-  /** The rider wipes the visor after a few seconds of mud. */
-  autoWipe: boolean;
+  /** The rider wipes the visor after a few seconds of mud. Off: the owner wants to do it. Was `autoWipe`, on by default; old saves are ignored. */
+  wipeForMe: boolean;
   landingHelp: number;
   automaticGears: boolean;
   ghost: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', volume: 0.8, cameraShake: 1, horizonLock: 0, fieldOfView: 85, ridingHelp: 0.8, autoWipe: true, landingHelp: 0.5, automaticGears: true, ghost: true,
+  quality: 'auto', volume: 0.8, cameraShake: 1, horizonLock: 0, fieldOfView: 85, ridingHelp: 0.8, wipeForMe: false, landingHelp: 0.5, automaticGears: true, ghost: true,
 };
 export interface Best { time: number; splits: number[]; ghost: string | null }
 
@@ -66,7 +66,7 @@ export class Saves {
     number('volume', 0, 1); number('cameraShake', 0, 1); number('horizonLock', 0, 1); number('ridingHelp', 0, 1); number('landingHelp', 0, 1); number('fieldOfView', 60, 110);
     if (from.quality === 'auto' || PRESETS.includes(from.quality as Preset)) out.quality = from.quality as Settings['quality'];
     if (typeof from.automaticGears === 'boolean') out.automaticGears = from.automaticGears;
-    if (typeof from.autoWipe === 'boolean') out.autoWipe = from.autoWipe;
+    if (typeof from.wipeForMe === 'boolean') out.wipeForMe = from.wipeForMe;
     if (typeof from.ghost === 'boolean') out.ghost = from.ghost;
     return out;
   }

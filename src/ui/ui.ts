@@ -156,7 +156,7 @@ export class Ui {
       inputs.push(refresh);
       row(label, input, value);
     };
-    const check = (label: string, key: 'automaticGears' | 'autoWipe' | 'ghost'): void => {
+    const check = (label: string, key: 'automaticGears' | 'wipeForMe' | 'ghost'): void => {
       const input = make('input');
       input.type = 'checkbox';
       input.onchange = () => change({ [key]: input.checked });
@@ -178,7 +178,7 @@ export class Ui {
     slider('Help with steering and corners', 'ridingHelp', 0, 1, 0.05, (v) => (v === 0 ? 'Off' : percent(v)));
     slider('Help with landings', 'landingHelp', 0, 1, 0.05, percent);
     check('Change gears for me', 'automaticGears');
-    check('Wipe the visor for me', 'autoWipe');
+    check('Wipe the visor for me', 'wipeForMe');
     check('Show my best run as a ghost', 'ghost');
     const nav = make('nav');
     p.append(nav);

@@ -16,7 +16,8 @@ The owner said the bike is hard to control, that a slight touch leans it all the
   holds the bike back at the edge, slows down for corners. Holding W alone still leaves the trail.
 - **Two rows of bumps moved out of corners** (140 to 257 m, 1460 to 1546 m). They threw the wheels off the ground, so the bike
   could not turn however far it leaned. Best times start over (`TRACK_VERSION` 2).
-- **The visor wipes itself** 5 s after the first mud, with a countdown. F still wipes at once. Can be switched off.
+- **The visor wipes itself** 5 s after the first mud, with a countdown. F still wipes at once.
+  Turned off by default the same day, because the owner asked. It can be switched on in the settings ("Wipe the visor for me").
 
 Five simulated people who press keys late and not exactly (`tests/keyRider.ts`), each over the whole trail: before, 0 of 5
 finished, 39 crashes. Now all finish, 4 crashes in total. Three of those are in the root corner at about 820 m.

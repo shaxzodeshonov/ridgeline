@@ -41,7 +41,7 @@ export class Hints {
       return this.wipeText;
     }
     // Mud can come at any time, and riding blind is no fun, so this one always shows.
-    if (mud > 0.1) return this.say('F: wipe the visor', 'X: wipe the visor', 'Tap Wipe to clean the visor');
+    if (mud > 0.04) return this.say('F: wipe the visor', 'X: wipe the visor', 'Tap Wipe to clean the visor');
     if (this.known) return null;
     if (state.speed > 5) this.gone = true;
     if (!this.gone) return this.say('Hold W to ride', 'Hold the right trigger to ride', 'Hold Gas to ride');

@@ -72,6 +72,14 @@ describe('ghost', () => {
 });
 
 describe('saves', () => {
+  it('leaves wiping to the player, also for someone who saved the old automatic wipe', () => {
+    const store = memory();
+    store.data.set('ridgeline-settings', '{"autoWipe":true}');
+    expect(new Saves(store).settings().wipeForMe).toBe(false);
+    new Saves(store).saveSettings({ ...DEFAULT_SETTINGS, wipeForMe: true });
+    expect(new Saves(store).settings().wipeForMe).toBe(true);
+  });
+
   it('keeps settings and the best run', () => {
     const store = memory();
     new Saves(store).saveSettings({ ...DEFAULT_SETTINGS, volume: 0.3, quality: 'low' });

@@ -345,7 +345,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
 
     const controls = perf || mode === 'testing' ? pilotControls : run.phase === 'riding' ? input.controls : still;
     const wiping = scene.cockpit.wiping;
-    if (settings.autoWipe && mode === 'riding' && scene.visor.model.wipeIn === 0) wiped = true;
+    if (settings.wipeForMe && mode === 'riding' && scene.visor.model.wipeIn === 0) wiped = true;
     scene.update(view, sim, controls, wiped, rider, moving ? dt : mode === 'menu' ? seconds : 0);
     wiped = false;
     if (!wiping && scene.cockpit.wiping) sound.mixer.play('wipe', 'rider', 0.8);
@@ -367,7 +367,7 @@ export async function startGame(params: URLSearchParams): Promise<void> {
       }
       ui.update(view.speed, view.gear, run.time);
       if (run.phase === 'riding') {
-        ui.showHint(hints.update(view, input.controls, sim.crashed, scene.visor.model.mud, input.padConnected ? 'pad' : phone ? 'touch' : 'keys', seconds, settings.autoWipe ? scene.visor.model.wipeIn : null));
+        ui.showHint(hints.update(view, input.controls, sim.crashed, scene.visor.model.mud, input.padConnected ? 'pad' : phone ? 'touch' : 'keys', seconds, settings.wipeForMe ? scene.visor.model.wipeIn : null));
         if (hints.finished) { hints.finished = false; saves.saveHintsSeen(); }
       }
     } else ui?.showHint(null);
